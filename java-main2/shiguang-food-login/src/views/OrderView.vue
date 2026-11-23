@@ -27,6 +27,13 @@ const { items, totalCount, totalPrice } = cart.useCartTotals(rid)
 
 const submitting = ref(false)
 
+// ---------- 起送价（后台「起送价管理」可改，读的就是店铺详情里的 minOrder）----------
+// 店铺页已经拦过一次，但用户可能在店铺页凑够后回结算页减菜，所以这一页还要再拦一次，
+// 否则后台设的起送价就形同虚设。
+const minOrder = computed(() => (store.value && store.value.minOrder != null ? Number(store.value.minOrder) : 0))
+const shortfall = computed(() => Math.max(0, minOrder.value - totalPrice.value))
+const belowMin = computed(() => minOrder.value > 0 && totalPrice.value + 0.001 < minOrder.value)
+
 // ---------- 收货地址 ----------
 // 下单必须有地址（后端同样会校验）：这里展示当前选中的地址，
 // 没地址时把「提交订单」按钮禁用并给出添加入口，避免用户点了才看到报错。
@@ -64,6 +71,10 @@ function remove(d) {
 
 async function submitOrder() {
   if (totalCount.value === 0 || submitting.value) return
+  if (belowMin.value) {
+    toast('还差 ¥' + shortfall.value.toFixed(2) + ' 才到起送价 ¥' + minOrder.value.toFixed(2) + '，再加点菜吧', 'error')
+    return
+  }
   if (!currentAddress.value) {
     toast('请先填写收货地址，再提交订单', 'error')
     addrModal.value = true
@@ -198,7 +209,10 @@ onMounted(async () => {
         <div class="store-emoji">{{ store ? store.emoji : '🍜' }}</div>
         <div class="store-info">
           <div class="store-name">{{ store ? store.name : (cart.getRestaurantCart(rid).restaurantName || '店铺') }}</div>
-          <div class="store-sub">🧾 共 {{ totalCount }} 件 · 合计 ¥{{ totalPrice.toFixed(2) }}</div>
+          <div class="store-sub">
+            🧾 共 {{ totalCount }} 件 · 合计 ¥{{ totalPrice.toFixed(2) }}
+            <span v-if="minOrder > 0"> · 起送 ¥{{ minOrder.toFixed(2) }}</span>
+          </div>
         </div>
       </section>
 
@@ -206,7 +220,7 @@ onMounted(async () => {
       <section class="block">
         <div class="block-head">
           <h2>🍽️ 已选美食</h2>
-          <span class="count">{{ items.length }} 种</span>
+          <button class="add-more" @click="goBack">＋ 加点菜</button>
         </div>
         <ul class="menu">
           <li class="dish" v-for="d in items" :key="d.dishKey">
@@ -238,11 +252,12 @@ onMounted(async () => {
         <div class="cart-total">
           合计 <span class="amount">¥{{ totalPrice.toFixed(2) }}</span>
           <span v-if="!currentAddress" class="cart-warn">· 待填写收货地址</span>
+          <span v-else-if="belowMin" class="cart-warn">· 还差 ¥{{ shortfall.toFixed(2) }} 起送</span>
         </div>
       </div>
-      <button class="submit" :disabled="submitting || !currentAddress" @click="submitOrder">
+      <button class="submit" :disabled="submitting || !currentAddress || belowMin" @click="submitOrder">
         <span v-if="submitting" class="btn-spin"></span>
-        {{ submitting ? '支付中…' : '提交并支付' }}
+        {{ submitting ? '支付中…' : (belowMin ? '还差 ¥' + shortfall.toFixed(2) + ' 起送' : '提交并支付') }}
       </button>
     </div>
 
@@ -306,6 +321,14 @@ onMounted(async () => {
 .block-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
 .block-head h2 { font-size: 17px; font-weight: 900; color: var(--deep); }
 .count { font-size: 12px; color: var(--muted); }
+/* 结算页也能回店铺继续加菜（加的还是同一份购物车） */
+.add-more {
+  border: none; cursor: pointer; font-family: inherit;
+  background: rgba(0, 184, 148, 0.12); color: var(--deep);
+  font-size: 12px; font-weight: 800; padding: 5px 11px; border-radius: 9px;
+  transition: background 0.15s;
+}
+.add-more:hover { background: rgba(0, 184, 148, 0.24); }
 
 /* 收货地址卡片 */
 .addr { display: flex; flex-direction: column; gap: 6px; }

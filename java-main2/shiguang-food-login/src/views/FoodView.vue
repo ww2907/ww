@@ -10,7 +10,7 @@ import AppNav from '../components/layout/AppNav.vue'
 import AppSearch from '../components/layout/AppSearch.vue'
 import AppTabbar from '../components/layout/AppTabbar.vue'
 import EmptyState from '../components/EmptyState.vue'
-import { buyNow } from '../store/buyNow.js'
+import { cart } from '../store/cart.js'
 
 const router = useRouter()
 const route = useRoute()
@@ -177,10 +177,11 @@ function openDetail(r) {
   router.push('/restaurant/' + (r.id || r.name))
 }
 function onOrder(r) {
-  // 卡片「下单」→ 直接进下单页（/buy/:id），不经过购物车；每次都是新的本单
-  const id = r.id || r.name
-  buyNow.clearDraft(id)
-  router.push('/buy/' + id)
+  // 卡片「下单」→ 一律走购物车：车里已有这家的菜就直接去结算页，否则去店铺页挑菜
+  const id = String(r.id || r.name)
+  const draft = cart.state.data[id]
+  const hasItems = draft && Object.keys(draft.items || {}).length > 0
+  router.push((hasItems ? '/order/' : '/restaurant/') + id)
 }
 
 // ---------- 导航点击：未开发入口给出提示 ----------

@@ -44,13 +44,16 @@ public class AdminService implements CommandLineRunner {
     private final UserMapper regUserMapper;
     private final UserAddressMapper addressMapper;
     private final UserProfileService profileService;
+    /** 起送价调整流水（restaurant_min_order_log） */
+    private final RestaurantMinOrderLogMapper minOrderLogMapper;
 
     @Autowired
     public AdminService(AdminConfigMapper configMapper,
                         DishMapper dishMapper, CategoryMapper bizCategoryMapper, RestaurantMapper restaurantMapper,
                         AdminAccountMapper accountMapper,
                         OrderMapper bizOrderMapper, OrderItemMapper orderItemMapper, UserMapper regUserMapper,
-                        UserAddressMapper addressMapper, UserProfileService profileService) {
+                        UserAddressMapper addressMapper, UserProfileService profileService,
+                        RestaurantMinOrderLogMapper minOrderLogMapper) {
         this.configMapper = configMapper;
         this.dishMapper = dishMapper;
         this.bizCategoryMapper = bizCategoryMapper;
@@ -61,6 +64,7 @@ public class AdminService implements CommandLineRunner {
         this.regUserMapper = regUserMapper;
         this.addressMapper = addressMapper;
         this.profileService = profileService;
+        this.minOrderLogMapper = minOrderLogMapper;
     }
 
     private static final String DEFAULT_PLACEHOLDER = "搜美食、搜好店，回车进入美食页…";
@@ -411,9 +415,157 @@ public class AdminService implements CommandLineRunner {
         return out;
     }
 
+    // ============ 5.1 店铺起送价 / 配送费（后台「起送价管理」）============
+    /**
+     * 店铺起送价列表：后台「起送价管理」页面用。
+     * 数据源就是 restaurant 表的 min_order / delivery_fee，改动会立刻影响前台店铺页的
+     * 「还差 ¥x 起送」判断，不需要额外同步。
+     */
+    public List<Map<String, Object>> listRestaurantDeliveryRules() {
+        List<Restaurant> stores = restaurantMapper.selectList(
+                new QueryWrapper<Restaurant>().orderByAsc("id"));
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Restaurant r : stores) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", r.getId());
+            m.put("name", r.getName());
+            m.put("emoji", nvl(r.getEmoji()));
+            m.put("cat", nvl(r.getCat()));
+            m.put("minOrder", r.getMinOrder() == null ? BigDecimal.ZERO : r.getMinOrder());
+            m.put("deliveryFee", r.getDeliveryFee() == null ? BigDecimal.ZERO : r.getDeliveryFee());
+            m.put("eta", nvl(r.getEta()));
+            m.put("openStatus", r.getOpenStatus() == null ? 1 : r.getOpenStatus());
+            out.add(m);
+        }
+        return out;
+    }
+
+    /**
+     * 改一家店的起送价 / 配送费（可选同时改营业状态、送达时间），并写一条调整流水。
+     * 参数缺省表示「这一项不动」，所以前端只传起送价也能用。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String, Object> updateRestaurantDelivery(Long id, Map<String, Object> body) {
+        if (id == null) {
+            throw new BusinessException("缺少店铺 id");
+        }
+        Restaurant store = restaurantMapper.selectById(id);
+        if (store == null) {
+            throw new BusinessException(404, "店铺不存在");
+        }
+        if (body == null) {
+            body = new HashMap<>();
+        }
+
+        BigDecimal oldMinOrder = store.getMinOrder();
+        BigDecimal oldDeliveryFee = store.getDeliveryFee();
+
+        BigDecimal newMinOrder = body.get("minOrder") == null
+                ? oldMinOrder : parseAdminMoney(body.get("minOrder"), "起送价", new BigDecimal("999"));
+        BigDecimal newDeliveryFee = body.get("deliveryFee") == null
+                ? oldDeliveryFee : parseAdminMoney(body.get("deliveryFee"), "配送费", new BigDecimal("99"));
+
+        Object openStatus = body.get("openStatus");
+        Integer newOpenStatus = store.getOpenStatus();
+        if (openStatus != null) {
+            int v = Integer.parseInt(String.valueOf(openStatus).trim());
+            if (v != 0 && v != 1) {
+                throw new BusinessException("营业状态只能是 1（营业中）或 0（已打烊）");
+            }
+            newOpenStatus = v;
+        }
+
+        Object eta = body.get("eta");
+        String newEta = store.getEta();
+        if (eta != null) {
+            newEta = String.valueOf(eta).trim();
+            if (newEta.length() > 16) {
+                throw new BusinessException("送达时间文案太长（最多 16 个字）");
+            }
+        }
+
+        store.setMinOrder(newMinOrder);
+        store.setDeliveryFee(newDeliveryFee);
+        store.setOpenStatus(newOpenStatus);
+        store.setEta(newEta);
+        restaurantMapper.updateById(store);
+
+        // 只有金额真变了才记流水，避免点一次「保存」就刷一条无意义的记录
+        boolean changed = !moneyEquals(oldMinOrder, newMinOrder) || !moneyEquals(oldDeliveryFee, newDeliveryFee);
+        if (changed) {
+            RestaurantMinOrderLog log = new RestaurantMinOrderLog();
+            log.setRestaurantId(store.getId());
+            log.setRestaurantName(nvl(store.getName()));
+            log.setOldMinOrder(oldMinOrder);
+            log.setNewMinOrder(newMinOrder);
+            log.setOldDeliveryFee(oldDeliveryFee);
+            log.setNewDeliveryFee(newDeliveryFee);
+            log.setOperator(nvl(String.valueOf(body.getOrDefault("operator", "admin"))).trim());
+            log.setCreatedAt(LocalDateTime.now());
+            minOrderLogMapper.insert(log);
+        }
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", store.getId());
+        out.put("name", store.getName());
+        out.put("minOrder", newMinOrder);
+        out.put("deliveryFee", newDeliveryFee);
+        out.put("eta", nvl(newEta));
+        out.put("openStatus", newOpenStatus);
+        out.put("logged", changed);
+        return out;
+    }
+
+    /** 最近 N 条起送价调整记录（默认 20，最多 100） */
+    public List<Map<String, Object>> listMinOrderLogs(Integer limit) {
+        int n = (limit == null || limit <= 0) ? 20 : Math.min(limit, 100);
+        List<RestaurantMinOrderLog> logs = minOrderLogMapper.selectList(
+                new QueryWrapper<RestaurantMinOrderLog>().orderByDesc("id").last("LIMIT " + n));
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (RestaurantMinOrderLog l : logs) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", l.getId());
+            m.put("restaurantId", l.getRestaurantId());
+            m.put("restaurantName", nvl(l.getRestaurantName()));
+            m.put("oldMinOrder", l.getOldMinOrder());
+            m.put("newMinOrder", l.getNewMinOrder());
+            m.put("oldDeliveryFee", l.getOldDeliveryFee());
+            m.put("newDeliveryFee", l.getNewDeliveryFee());
+            m.put("operator", nvl(l.getOperator()));
+            m.put("createdAt", l.getCreatedAt() == null ? "" : TIME_FMT.format(l.getCreatedAt()));
+            out.add(m);
+        }
+        return out;
+    }
+
+    /** 后台金额入参校验：允许 0（=不设起送门槛），两位小数，超出上限直接拒绝 */
+    private BigDecimal parseAdminMoney(Object raw, String label, BigDecimal max) {
+        if (raw == null || String.valueOf(raw).trim().isEmpty()) {
+            throw new BusinessException("请填写" + label);
+        }
+        BigDecimal v;
+        try {
+            v = new BigDecimal(String.valueOf(raw).trim());
+        } catch (NumberFormatException e) {
+            throw new BusinessException(label + "格式不正确，请填数字");
+        }
+        if (v.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BusinessException(label + "不能是负数");
+        }
+        if (v.compareTo(max) > 0) {
+            throw new BusinessException(label + "不能超过 " + max.stripTrailingZeros().toPlainString() + " 元");
+        }
+        return v.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private boolean moneyEquals(BigDecimal a, BigDecimal b) {
+        BigDecimal x = a == null ? BigDecimal.ZERO : a;
+        BigDecimal y = b == null ? BigDecimal.ZERO : b;
+        return x.setScale(2, RoundingMode.HALF_UP).compareTo(y.setScale(2, RoundingMode.HALF_UP)) == 0;
+    }
+
     /** 未指定店铺时默认落到 id 最小的那家，保证后台页面一打开就有数据 */
-    public Long resolveRestaurantId(Long restaurantId) {
-        if (restaurantId != null && restaurantId > 0) {
+    public Long resolveRestaurantId(Long restaurantId) {        if (restaurantId != null && restaurantId > 0) {
             return restaurantId;
         }
         Restaurant first = restaurantMapper.selectOne(

@@ -102,6 +102,28 @@ public class AdminController {
         return Result.success(adminService.listRestaurantOptions());
     }
 
+    // ---------- 5.1 店铺起送价管理（写 restaurant.min_order / delivery_fee）----------
+    /** 店铺列表（含起送价 / 配送费 / 营业状态）：GET /api/admin/restaurant */
+    @GetMapping("/restaurant")
+    public Result<?> listRestaurantDeliveryRules() {
+        return Result.success(adminService.listRestaurantDeliveryRules());
+    }
+
+    /**
+     * 改起送价 / 配送费：PUT /api/admin/restaurant/{id}/delivery
+     * body: { minOrder, deliveryFee, eta?, openStatus?, operator? }
+     */
+    @PutMapping("/restaurant/{id}/delivery")
+    public Result<?> updateRestaurantDelivery(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        return Result.success(adminService.updateRestaurantDelivery(id, body));
+    }
+
+    /** 起送价调整流水：GET /api/admin/restaurant/min-order-logs?limit=20 */
+    @GetMapping("/restaurant/min-order-logs")
+    public Result<?> listMinOrderLogs(@RequestParam(required = false) Integer limit) {
+        return Result.success(adminService.listMinOrderLogs(limit));
+    }
+
     /** 某店菜品：GET /api/admin/dish?restaurantId=1（不传则取第一家店） */
     @GetMapping("/dish")
     public Result<?> listDish(@RequestParam(required = false) Long restaurantId) {

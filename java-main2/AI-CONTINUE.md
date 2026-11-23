@@ -3,7 +3,7 @@
 > 只给 AI 读：纯事实、命令、契约、约束，不含叙事。人看的版本见 `HANDOFF.md`，项目门面见 `README.md`。
 > **全项目只保留这三份 md**（2026-11-16 已把原 `AI-启动必读.md`、`沙箱联调手册.md` 合并进本文件，
 > 不要再新建平行文档，否则同一份命令会被抄成四份、然后各自过期）。
-> 最近更新：2026-11-20（提交订单即支付 + 用户/商家订单聊天）。
+> 最近更新：2026-11-23（下单统一到购物车，取消「立即下单」第二套结算）。
 
 ## 0. 开工前 3 步
 
@@ -17,7 +17,7 @@
 | 前端 | `shiguang-food-login`（Vue 3.4 + Vite 5.4 + vue-router 4，依赖仅 axios/vue/vue-router） |
 | 后端 | `springBootTest`（Spring Boot 3.4.5 + MyBatis-Plus 3.5.9 + MySQL 8，Java 17） |
 | 后端包名 | `com.fenglin.springboottest`，启动类 `SpringBootTestApplication` |
-| 数据库 | `shiguang_food` @ `127.0.0.1:3306`，root / 123456，profile=`dev`；19 张表（12 业务 + 7 `admin_*`，其中 7 张 admin_* 是 Navicat 可见快照表，见 §6 末；新增 `chat_conversation` / `chat_message`） |
+| 数据库 | `shiguang_food` @ `127.0.0.1:3306`，root / 123456，profile=`dev`；20 张表（13 业务 + 7 `admin_*`，其中 7 张 admin_* 是 Navicat 可见快照表，见 §6 末；新增 `chat_conversation` / `chat_message` / `restaurant_min_order_log`） |
 | 端口 | 后端 **8081**；前端 dev **5173**（`vite.config.js` 把 `/api` 代理到 8081） |
 | **访问地址** | 前后端都绑本机局域网 IP **192.168.68.31**，`localhost` **已不监听**。前端 `http://192.168.68.31:5173/#/login`，后端 `http://192.168.68.31:8081`。换网络后要同步改 `vite.config.js` 的 `LAN_HOST` 与 `application-dev.properties` 的 `server.address` |
 | 测试账号 | 用户 `demo` / `123456`；管理员 `admin` / `admin123`（bcrypt 哈希与 SQL 一致）；后台白名单账号 `www` |
@@ -29,10 +29,11 @@
 
 ```
 frontend: src/api/{food,restaurant,order,chat,profile,admin,auth}.js # 契约层
-          src/store/{cart,buyNow,profile,admin}.js                   # reactive + localStorage
+          src/store/{cart,profile,admin}.js                          # reactive + localStorage
           src/components/{DishPopup,OrderDetailModal,AddressManageModal,LocationBar,ToastHost,...}.vue
           src/components/layout/{AppHeader,CartEntry,...}.vue
           src/views/*.vue   src/views/admin/*.vue                    # ChatView.vue / admin/ChatManageView.vue
+          verify-cart-unified.mjs                                    # 下单链路无头浏览器验收（Mock 模式，26 项）
 backend:  controller/{Auth,Restaurant,Order,Chat,UserProfile,Admin,AdminChat}Controller.java
           service/**ServiceImpl.java   entity/ mapper/ vo/ controller/dto/
           sql/          增量迁移（2026-11-04 / 11-06 / 11-11 分类 / 11-11 地址）
@@ -66,7 +67,7 @@ $mvn = (Get-ChildItem "$env:USERPROFILE\.m2\wrapper\dists\apache-maven-*\*\bin\m
 # 3) 前端（PowerShell 禁止 npm.ps1，要写 npm.cmd；cmd/bat 不受影响）
 cd "D:/workSpace/ww/java-main2/shiguang-food-login" && npm install && npm run dev   # 构建用 npm run build
 
-# 4) 数据库（全量导入会清数据：19 张表都带 DROP TABLE，先问用户）
+# 4) 数据库（全量导入会清数据：20 张表都带 DROP TABLE，先问用户）
 #    shiguang_food.sql **不含 CREATE DATABASE / USE**，必须先建库并在命令行指定库名，
 #    否则 mysql 直接报 "No database selected"
 mysql -uroot -p123456 -e "CREATE DATABASE IF NOT EXISTS shiguang_food DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
@@ -83,12 +84,13 @@ mysql -uroot -p123456 --default-character-set=utf8mb4 shiguang_food < java-main2
 | `restaurant.js` | GET `/api/restaurants/search/suggest?keyword=&limit=8` | 同文件，**声明在 `/{id}` 之前** |
 | `restaurant.js` | GET `/api/restaurants/{id}` → `{menu,reviews,avgRating,reviewCount}` | 同文件 |
 | `order.js` | POST `/api/orders` `{restaurantId,restaurantName,account,addressId,items:[{dishId,name,price,qty}]}` → **提交即支付，返回 status=1** | OrderController |
-| `order.js` | POST `/api/orders/direct` `{restaurantId,account,addressId?,items:[{dishId,qty,specText}]}` → 立即下单，单价由后端按 `dish` 表核价（基础价 + 规格加价），同样返回 status=1 | 同文件（2026-11-16 新增） |
+| `order.js` | POST `/api/orders/direct` → 后端仍开放（服务端按 dish 核价），**前端已不再调用**（2026-11-23 统一下单口径）；`api/order.js` 的 `createDirectOrder` 仅留作兼容 | 同文件（2026-11-16 新增） |
 | `order.js` | GET `/api/orders?account=&status=`、GET `/api/orders/{id}`、GET `/api/orders/stats?account=`、POST `/api/orders/{id}/status?status=` | 同文件 |
 | `chat.js` | POST `/api/chat/conversations` `{orderId,account}` → 打开/创建订单会话（首条为商家欢迎语） | ChatController（2026-11-20 新增） |
 | `chat.js` | GET `/api/chat/conversations?account=`、GET `/api/chat/conversations/{id}/messages?account=`、POST `/api/chat/conversations/{id}/messages` `{account,content}` | 同文件 |
 | `profile.js` | GET/PUT `/api/users/profile`、CRUD `/api/users/addresses`、POST `/api/users/addresses/{id}/default` | UserProfileController |
 | `admin.js` | `/api/admin/{login,nav,search,recommend,category,dish,stats,user,order}` + `/api/admin/dish/{id}/price`、`/api/admin/dish/price/batch`、`/api/admin/order/{id}/status` | AdminController |
+| `admin.js` | GET `/api/admin/restaurant`、PUT `/api/admin/restaurant/{id}/delivery` `{minOrder,deliveryFee,eta?,openStatus?,operator?}`、GET `/api/admin/restaurant/min-order-logs?limit=20` | 同文件（2026-11-23 新增，起送价管理） |
 | `admin.js` | GET `/api/admin/user/{id}/address`、DELETE `/api/admin/user/{id}/address/{addressId}` | 同文件 |
 | `admin.js` | GET `/api/admin/chat/conversations`、GET/POST `/api/admin/chat/conversations/{id}/messages` | AdminChatController（客服消息） |
 
@@ -101,7 +103,9 @@ mysql -uroot -p123456 --default-character-set=utf8mb4 shiguang_food < java-main2
 3. `OrderVO` 必须带 `restaurantId`、`OrderItemVO` 必须带 `dishId`（**列表和详情两条路径都要设**，曾漏过列表）→ 「再来一单」按这两字段还原。
 4. 下单时显式 `order.setCreatedAt(LocalDateTime.now())`，MySQL 默认值不会回填实体。
 5. `user_address` 的默认地址唯一：写 `is_default=1` 前先 `clearDefault(account)`。
-6. 购物车按 `restaurantId` 分组，下单后只清该店铺；**立即下单走 `store/buyNow.js` 的另一份草稿**，两者互不影响。
+6. 购物车按 `restaurantId` 分组，下单后只清该店铺；**下单入口只有一个**（2026-11-23）：任何「下单 / 加入购物车 / 立即结算」
+   都写 `store/cart.js` 这一份车，未点「提交并支付」就一直留车里；`store/buyNow.js` 与 `/buy/:id` 已删除
+   （老链接 `redirect` 到 `/order/:id`），**不要再引入第二份草稿/第二种结算口径**。
 7. UI 数据源是 `store/*.js` 的 reactive 对象；写操作"先改本地再提交后端"，不能改成"等后端返回再渲染"（会破坏离线演示）。
 8. 排序口径三处必须一致：后端 `RestaurantServiceImpl.applySort`、前端 `food.js` 的 `sortRestaurants`、`FoodView` 的 `sorted`。
    `default` = 评分降序 → 距离升序 → id；`price`/`distance` = 该字段升序 → 评分降序 → id。改一处必须同步另两处。
@@ -112,8 +116,8 @@ mysql -uroot -p123456 --default-character-set=utf8mb4 shiguang_food < java-main2
 11. 菜品规格 `dish.specs` 是 JSON 文本 `[{name,type,options:[{label,price}]}]`，`type` 为 `single`(单选)/`multi`(多选)。
     后端 `RestaurantServiceImpl.parseSpecs` 解析成 `List<DishSpecVO>`；前端购物车按 `id#specText` 区分不同规格条目。
 12. 前端宽壳页面清单在 `App.vue` 的 `WIDE_SHELL_PAGES`：自带 `AppHeader` 的页面**必须**登记进去，
-    否则会被当窄壳（460px）渲染、并叠一层品牌头。当前含 `home/food/orders/profile/restaurant/order/buy/checkout-all/chat`。
-13. **提交订单即支付（2026-11-20）**：`saveOrder` 落库固定 `status=1 / 已支付`，购物车结算、立即下单、
+    否则会被当窄壳（460px）渲染、并叠一层品牌头。当前含 `home/food/orders/profile/restaurant/order/checkout-all/chat`。
+13. **提交订单即支付（2026-11-20）**：`saveOrder` 落库固定 `status=1 / 已支付`，购物车结算、
     再来一单、多店合并结算全部走这一入口；结算按钮显示「提交并支付」，新订单详情时间线从「已支付」起。
     `status=0` 只保留给库里的历史订单，`/status` 接口仍允许 0→1 / 0→3 收尾，前端「待支付」筛选和
     「去支付」按钮也只为兼容老单而保留——**不要再把新单写成 0，也不要删掉老单的收尾路径**。
@@ -121,6 +125,11 @@ mysql -uroot -p123456 --default-character-set=utf8mb4 shiguang_food < java-main2
     只有 `user` / `merchant` 两种。用户只能开/读自己账号（`order.account`）的会话；后台接口不校验账号，
     入口由后台登录态控制。未读数用 `user_unread` / `merchant_unread` 两个计数器，**拉消息时清零**：
     用户 GET 清 user_unread，后台 GET 清 merchant_unread；发消息给对方 +1。前端 3~4 秒轮询，不用 WebSocket。
+15. **起送价（2026-11-23）**：唯一数据源是 `restaurant.min_order`，后台「起送价管理」直接写这一列
+    （`delivery_fee` / `eta` / `open_status` 同表同页可改），**不要另建起送价配置表/JSON**。
+    拦截三处：`RestaurantView`（店铺页底部栏「还差 ¥x 起送」）、`OrderView`（结算页再拦一次，因为可能回结算页减菜）、
+    `CheckoutAllView`（多店提交前逐店预检，避免半成功）。后端 `saveOrder` 也校验（等于起送价放行，`min_order` 为空或 0 不设门槛）。
+    `restaurant_min_order_log` 只记流水、不参与判断。改后端校验口径时记得同步 `verify_features.py` 的下单金额。
 
 ## 5.1 验收与自测
 
@@ -130,6 +139,25 @@ python restart_backend.py 8081     # 分离进程启后端 + 轮询到就绪（�
 python verify_features.py          # 五块功能 + 经营字段/规格 接口验收，脚本末尾给汇总，全 PASS 才算完
 python verify_via_vite.py          # 经 Vite 代理(5173/5174→8081) 验证前端实际请求链路
 ```
+
+前端（下单链路，Mock 模式即可，不碰库）：
+
+```bash
+cd shiguang-food-login
+VITE_USE_MOCK=true VITE_ADMIN_USE_MOCK=true node_modules/.bin/vite --host 127.0.0.1 --port 5199 &
+node verify-cart-unified.mjs       # 26 项：弹窗双按钮 / 立即结算入车 / 同店多菜一次结算 / 首页下单分支
+```
+
+后台起送价管理（A 段要真后端，B 段 Mock；两段都写在脚本里）：
+
+```bash
+# .env 已是 VITE_USE_MOCK=false，所以 5199 走真后端、5198 用 env 覆盖成 Mock
+VITE_USE_MOCK=false VITE_ADMIN_USE_MOCK=false node_modules/.bin/vite --host 127.0.0.1 --port 5199 &
+VITE_USE_MOCK=true  VITE_ADMIN_USE_MOCK=true  node_modules/.bin/vite --host 127.0.0.1 --port 5198 &
+node verify-min-order.mjs          # 26 项：后台改起送价真落库 + 流水 + 结算页拦单 + 多店预检（A 段需真后端）
+```
+脚本会把「巷子口牛肉面」改成 33.5/2 再改回 25/0，但**流水会留两条**，需要干净就跑完删掉
+`restaurant_min_order_log` 里 operator='www' 的那几行。
 
 **沙箱三条硬约束（不遵守必失败）**
 
@@ -169,7 +197,7 @@ CH="/c/Program Files (x86)/Google/Chrome/Application/chrome.exe"
       --virtual-time-budget=6000 --window-size=1280,1900 \
       --user-data-dir="C:\\Users\\Administrator\\AppData\\Local\\Temp\\ab_prof" \
       --screenshot="C:\\Users\\Administrator\\AppData\\Local\\Temp\\page.png" \
-      "http://192.168.68.31:5173/#/buy/1"
+      "http://192.168.68.31:5173/#/order/1"
 ```
 
 - **必须加 `--no-sandbox`**（不加会静默挂起）+ **`--no-proxy-server`**（否则走代理打不开局域网地址）。
@@ -196,6 +224,25 @@ ALTER TABLE `dish` ADD `specs` text NULL COMMENT '规格 JSON' AFTER `sort`;
 -- 增量迁移文件：springBootTest/sql/2026-11-06_business_fields.sql（含 70 店 + 350 菜 UPDATE）
 ```
 `admin_user` 表已于 2026-11-16 删除（后台用户管理一直读 `user` 表；`AdminUser` 类保留，它是 VO 不是实体）。
+
+```sql
+-- 2026-11-23 后台起送价管理：起送价本身就在 restaurant.min_order（2026-11-06 已有，无需再加列），
+-- 这里只补一张调整流水表；已写入 shiguang_food.sql 的 CREATE TABLE 段。
+CREATE TABLE `restaurant_min_order_log` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `restaurant_id` bigint NOT NULL,
+  `restaurant_name` varchar(64) DEFAULT '',
+  `old_min_order` decimal(8,2) DEFAULT NULL,
+  `new_min_order` decimal(8,2) DEFAULT NULL,
+  `old_delivery_fee` decimal(8,2) DEFAULT NULL,
+  `new_delivery_fee` decimal(8,2) DEFAULT NULL,
+  `operator` varchar(64) DEFAULT '',
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_log_restaurant` (`restaurant_id`),
+  KEY `idx_log_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='店铺起送价/配送费调整记录';
+```
 
 > `shiguang_food.sql` 是全量文件（含 DROP TABLE），经营字段/规格已写入其 CREATE TABLE 与 INSERT。
 > 生成脚本：`springBootTest/scripts/migrate_specs.py`（改写全量 SQL）、`scripts/gen_incremental.py`（生成增量 SQL）。
@@ -252,6 +299,9 @@ orders : +receiver_name varchar(20)  NOT NULL DEFAULT ''   -- 收货人（快照
 
 ### 2026-11-16 立即下单（点「下单」直接进下单页，不经过购物车）
 
+> **2026-11-23 已被推翻：前端不再有「立即下单 / 直购草稿」，下单统一走购物车，见下一节。**
+> 本节只作历史记录：`BuyNowView.vue`、`store/buyNow.js`、路由 `buy` 均已删除；后端 `/api/orders/direct` 保留未动。
+
 原状：首页卡片「下单」跳到 `/order/:id`，而该页就是「购物车 · 结算」——空车时只显示「购物车还是空的」。
 
 - **新页面** `/#/buy/:id`（`BuyNowView.vue`，路由名 `buy`，已加入 `PROTECTED` 与 `WIDE_SHELL_PAGES`）：
@@ -265,6 +315,61 @@ orders : +receiver_name varchar(20)  NOT NULL DEFAULT ''   -- 收货人（快照
   并校验菜品存在且 `dish.restaurant_id == restaurantId`；打烊店铺拒绝。写库抽成 `saveOrder(...)`，两种下单共用。
 - 验证：传「招牌牛肉面 大份/微辣」→ `totalAmount=33.00`（28+5+0）；错店菜品/不存在菜品/空明细/无地址
   各返回对应中文提示；无头 Chrome 走通「首页下单 → 选规格 → 提交 → 落库 32.00」及购物车回归链路。
+
+### 2026-11-23 取消「立即下单」，下单统一到购物车（用户明确要求）
+
+原状：同一件事有两套口径 —— 购物车（`store/cart.js` + `/order/:id`）和直购（`store/buyNow.js` + `/buy/:id`），
+首页/美食页卡片「下单」和菜品弹窗「立即下单」走后者，选中的菜不进购物车。
+
+现在的规则（一句话）：**下单只有一个入口——所有菜先进购物车；只有点了「提交并支付」才算结算，没点就一直留在车里。**
+
+- 删：`views/BuyNowView.vue`、`store/buyNow.js`、路由 `buy`（`PROTECTED`、`WIDE_SHELL_PAGES` 里的 `buy` 同步去掉）。
+  老链接 `/#/buy/:id` 由 `router` 的 `redirect` 转到 `/#/order/:id`，不会 404。
+- `DishPopup`：只剩「加入购物车」+（可选）「立即结算」。后者**也是先 `cart.addItem`**，再 `emit('buy')` 让父级跳
+  `/order/:id`；组件不再有 `mode="direct"` / `showAddToCart` / `cart-added` 事件，`inBag` 只读购物车。
+- `RestaurantView.onDishBuy`：不再自己往草稿里塞菜（弹窗已入车），只负责 `router.push('/order/:id')`。
+- `HomeView` / `FoodView` 的卡片「下单」：该店购物车里有菜 → 直接进 `/order/:id` 结算；没菜 → 进 `/restaurant/:id` 挑菜。
+  不再 `clearDraft`（那会把用户没结算的菜清掉，正是这次要修掉的坑）。
+- `OrderView`：`已选美食` 标题旁加「＋ 加点菜」（回店铺页继续往同一份车加），仍是唯一结算页；
+  多店仍走 `/checkout-all`（同一份购物车的批量提交，不是第二套结算口径）。
+- 后端与 `api/order.js`：`POST /api/orders/direct`、`createDirectOrder` 原地保留（脚本/联调还在用），
+  前端零调用，注释已标「历史接口，不要再接」。
+- **同店多菜一次结算**（用户补充要求）：一家店可以连续加多道菜（不同规格算独立行），底部购物车栏实时汇总，
+  点一次「提交并支付」只生成 **1 张订单**、带全部明细、金额等于结算页合计，提交后只清该店的车。
+- 验收：`shiguang-food-login/verify-cart-unified.mjs`（无头 Chrome + CDP，Mock 模式不碰数据库），26 项全 PASS：
+  弹窗双按钮 / 立即结算落购物车 / 无 buyNow 草稿 / 结算页标题与「＋ 加点菜」/ 无地址置灰 /
+  首页两条分支 / 3 行 4 份一次结算 ¥105 / 只生成 1 张 3 明细订单 / 提交后清车 / 控制台无报错。
+  跑法：`VITE_USE_MOCK=true npx vite --host 127.0.0.1 --port 5199 &` 后 `node verify-cart-unified.mjs`
+  （**服务与脚本要写进同一条命令**，否则进程被沙箱回收）。`vite build` 也通过；`grep -rn "buyNow" src` 应为空。
+
+### 2026-11-23 后台店铺起送价管理（新增 `restaurant_min_order_log`）
+
+需求：后台要能改店铺起送价，并把数据库结构写进 `shiguang_food.sql`。
+
+- **起送价字段本来就有**：`restaurant.min_order`（2026-11-06 与 delivery_fee/eta/open_status 一起加的），
+  70 家店都有值，全量 SQL 里也带着。所以这次**没有加列**，只把后台接上这个字段。
+- 新增表 `restaurant_min_order_log`（流水，只记金额变动；`operator` 存后台账号），已 CREATE 到本地库并写进全量 SQL。
+- 后端（`AdminService` / `AdminController`）：
+  - `GET /api/admin/restaurant` → 70 家店 `{id,name,emoji,cat,minOrder,deliveryFee,eta,openStatus}`
+  - `PUT /api/admin/restaurant/{id}/delivery` → 校验 0≤起送≤999、0≤配送≤99（两位小数），
+    只传 `minOrder` 也能用；金额真的变了才写一条流水；`@Transactional`
+  - `GET /api/admin/restaurant/min-order-logs?limit=20`（上限 100）
+  - 注意 `/restaurant/options`（菜品页下拉）保持原样，别动；新接口与它同级不冲突。
+- 前端：`views/admin/RestaurantManageView.vue`（菜单「🛵 起送价管理」、路由 `/admin/restaurant`）
+  一行一店，可改起送价/配送费/送达文案/营业状态，未保存的行有黄色底色 + 保存按钮；底部是最近 20 条流水。
+  `api/admin.js` 加 `listAdminRestaurants / updateRestaurantDelivery / listMinOrderLogs`。
+  Mock 模式把改动写进 localStorage `shiguang_shop_delivery`，`api/food.js` 的 `withSortFields` 读同一份，
+  所以演示时后台改完，首页「起送 ¥x」也会跟着变。
+- 前台生效点：`OrderView` 补了与店铺页一致的起送门槛（合计不足 → 按钮禁用、文案「还差 ¥x 起送」、
+  点击给 toast）；`CheckoutAllView` 提交前逐店预检（一店一单循环提交，不先检查就会出现「前几单成功、后面失败」）。
+- 后端兜底：`OrderServiceImpl.saveOrder` 统一校验 `total >= restaurant.min_order`（`min_order` 为空或 0 视为不设门槛，
+  等于起送价放行），报错形如「「麦奇轻食沙拉」还差 ¥29.99 才到起送价 ¥30.00，再加点菜吧」。
+  两个下单入口（`/api/orders`、历史 `/api/orders/direct`）都走这里，直接调接口也绕不过。
+  为此把 `verify_features.py` 的用例金额抬到起送价以上，并加了「低于起送价被拒」的断言；`verify_via_vite.py` 的下单金额
+  从 9.9 改成 30（糖潮甜品铺 min_order=30），顺手修了它把首页 HTML 当 JSON 解析的老 bug。
+- 验收：`verify-min-order.mjs` 26 项全 PASS（后台登录 → 改值 → 接口回读 → 流水 → 改回；结算页拦截 → 起送降到 10 后放行；
+  多店合并结算预检拦住不足起送的店，且不生成任何订单、不清空购物车）。接口侧 `verify_features.py` 72/72、
+  `verify_via_vite.py` 9/9。`vite build` 与后端 `-o compile` 均通过。
 
 ### 2026-11-16 删废弃表 + 补全表注释
 
@@ -351,8 +456,8 @@ ALTER TABLE `dish` ADD `enabled` tinyint NOT NULL DEFAULT 1 COMMENT '上架状�
   与 `scripts/migrate_category_v3_dump.py` 是历史一次性迁移脚本，仍会提到/重建旧表，**别再重跑**。
 - **唯一数据库文件约定（2026-11-18 用户明确要求）**：`java-main2/shiguang_food.sql` 是数据库内容的
   唯一落点，必须是线上库 `shiguang_food` 的**原样 mysqldump**（`--default-character-set=utf8mb4`，
-  不含 `CREATE DATABASE/USE`，19 张表带 `DROP TABLE`）。任何库结构/数据变更直接改库后重新 dump 覆盖该文件，
-  **不要再创建备份、增量迁移或其它 SQL 文件**。校验口径：临时库导入后 19 张表 `CHECKSUM TABLE` 与线上逐一相等。
+  不含 `CREATE DATABASE/USE`，20 张表带 `DROP TABLE`）。任何库结构/数据变更直接改库后重新 dump 覆盖该文件，
+  **不要再创建备份、增量迁移或其它 SQL 文件**。校验口径：临时库导入后 20 张表 `CHECKSUM TABLE` 与线上逐一相等。
   （坑：2026-11-18 收尾校验曾发现 dump 比线上多一条 user id=13「user009」，是 dump 之后线上删了该用户；
   按「文件严格镜像线上库」直接用当前线上库重新 dump 覆盖即可，别手动编辑 SQL。）
 - 2026-11-18 数据补全（用户截图指订单红字「未填写地址」）：导航/搜索/数字/用户四模块种子数据本就齐全，未动。
@@ -464,13 +569,17 @@ chat_message      : id, conversation_id, sender_type('user'/'merchant'), sender_
       （新增写 `/1/{id}/`，换父节点整棵子树改 path 前缀并平移 level，禁止挂到自身子孙/超三级）；
       `uk_cat_parent_name` 重名自动加序号；删除前检查子分类/菜品/店铺引用；加 `@Transactional` 保证原子性。
       验收 `python verify_category_crud.py` 14 项全 PASS，临时数据自动清理。
-- [ ] 可选：后台「店铺管理」（营业状态/公告/配送费）——前端展示已支持，后台编辑入口未做
+- [ ] 可选：后台「店铺管理」（公告/图标/简介）——起送价/配送费/营业状态已在 `/admin/restaurant` 支持（2026-11-23）
 - [ ] 可选：地址表单换省市区级联
 - [ ] 可选：头像改文件上传
 - [ ] 可选：接口鉴权（当前全开放，token 未校验）
 - [x] 2026-11-20 提交订单即支付：新单落库 status=1，前端按钮/时间线/mock 同步，历史待支付单保留收尾能力
 - [x] 2026-11-20 订单聊天：`chat_conversation` / `chat_message` + 用户 `/chat/:orderId` + 后台 `/admin/chat`；
       订单卡片/详情「去对话」，一单一会话、未读角标、3~4 秒轮询，接口链路与无头浏览器均验证通过
+- [x] 2026-11-23 下单统一到购物车：删 `BuyNowView` / `store/buyNow.js` / `buy` 路由（`/buy/:id` 重定向到 `/order/:id`），
+      弹窗「立即结算」= 加车 + 跳结算页；首页/美食页「下单」按车里有菜与否决定去结算页还是店铺页
+- [x] 2026-11-23 后台店铺起送价管理：`restaurant_min_order_log` 流水表 + `/api/admin/restaurant*` 三个接口 +
+      `/admin/restaurant` 页面；起送价复用 `restaurant.min_order`；结算页补起送门槛，`verify-min-order.mjs` 21 项 PASS
 
 ## 9. 备份（机器重置前）
 

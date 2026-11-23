@@ -3,7 +3,6 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getRestaurantDetail } from '../api/restaurant.js'
 import { cart } from '../store/cart.js'
-import { buyNow } from '../store/buyNow.js'
 import { toast } from '../composables/useToast.js'
 import { useShellNav } from '../composables/useShellNav.js'
 import AppHeader from '../components/layout/AppHeader.vue'
@@ -59,17 +58,11 @@ function onDishAdded() {
   toast('已加入购物车 🛒', 'success')
 }
 
-// 菜品弹窗「立即下单」：这道菜进「本单」草稿，然后直接去下单页（不经过购物车）
-function onDishBuy(payload) {
-  if (!payload || !payload.dish) return
-  buyNow.addItem(rid.value, {
-    ...payload.dish,
-    restaurantName: store.value ? store.value.name : '',
-    price: payload.price,
-    specText: payload.specText
-  }, payload.qty || 1)
+// 菜品弹窗「立即结算」：菜品已由弹窗写进购物车，这里只负责跳到购物车结算页。
+// 不点「提交并支付」就留在购物车里，下次进店还能继续加，是全站唯一的结算方式。
+function onDishBuy() {
   cartPanelOpen.value = false
-  router.push('/buy/' + rid.value)
+  router.push('/order/' + rid.value)
 }
 
 function goOrder() {

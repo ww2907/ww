@@ -154,6 +154,19 @@ items = new_order.get("items") or []
 check("订单明细带 dishId 字段(再来一单依赖)", bool(items) and "dishId" in items[0],
       json.dumps(items[:1], ensure_ascii=False))
 
+# 起送价兜底（2026-11-23）：低于 restaurant.min_order 必须被后端拒绝
+d = call("GET", "/api/restaurants/2")
+min2 = (d.get("data") or {}).get("minOrder") or 0
+d = call("POST", "/api/orders", {
+    "restaurantId": 2, "restaurantName": "麦奇轻食沙拉", "account": ACC,
+    "items": [{"dishId": None, "name": "起送价测试菜", "price": 0.01, "qty": 1}]
+})
+if min2 > 0.01:
+    check("低于起送价的下单被拒", d.get("code") not in (0, None) and "起送价" in (d.get("message") or ""),
+          d.get("message"))
+else:
+    check("店铺未设起送价（min_order=%s），跳过校验" % min2, True, "minOrder=%s" % min2)
+
 d = call("GET", "/api/orders/%s" % oid)
 check("GET /api/orders/{id} 订单详情", d.get("code") == 0 and (d.get("data") or {}).get("id") == oid)
 
@@ -164,7 +177,8 @@ check("已支付 → 已完成（确认完成）", d.get("code") == 0 and (d.get
 # 再建一单测「已支付不可重复支付」+ 取消
 d = call("POST", "/api/orders", {
     "restaurantId": 2, "restaurantName": "麦奇轻食沙拉", "account": ACC,
-    "items": [{"dishId": None, "name": "自测菜品B", "price": 20, "qty": 1}]
+    # 15 × 2 = 30，正好等于该店起送价：验证「等于起送价」放行（2026-11-23 后端起送价校验）
+    "items": [{"dishId": None, "name": "自测菜品B", "price": 15, "qty": 2}]
 })
 oid2 = (d.get("data") or {}).get("id")
 d = call("POST", "/api/orders/%s/status?status=1" % oid2)

@@ -1,7 +1,7 @@
 # HANDOFF.md · 食光美食（外卖点单）项目交接说明
 
 > 用途：换机器 / 重装系统 / 隔一段时间再回来继续做时，让新会话（或新同学）5 分钟内接上上下文。
-> 最后更新：2026-11-20
+> 最后更新：2026-11-23
 > 姊妹文件：`AI-CONTINUE.md`（给 AI 的命令/契约/坑，**技术细节以它为准**）、`README.md`（门面）。
 
 ---
@@ -9,7 +9,7 @@
 ## 1. 一句话说明
 
 一个「美食外卖点单」全栈练习项目：Vue3 前端 + Spring Boot 3 后端 + MySQL，已完成多轮需求
-（交互补齐 → UX 打磨 → 后端与后台管理落地 → 分级分类 → 下单收货地址 → 立即下单 → 提交即支付 → 订单聊天），
+（交互补齐 → UX 打磨 → 后端与后台管理落地 → 分级分类 → 下单收货地址 → 提交即支付 → 订单聊天 → 下单统一到购物车 → 后台起送价管理），
 当前处于**收尾/可选优化**阶段。
 
 ## 2. 目录与技术栈
@@ -18,7 +18,7 @@
 D:\workSpace\ww\java-main2\
 ├─ shiguang-food-login\        # 前端 Vue3 + Vite5 + vue-router（含 PC 后台管理）
 │  ├─ src\api\                 # 接口层（food / restaurant / order / chat / profile / admin / auth）
-│  ├─ src\store\               # 全局 store（cart / buyNow / profile / admin，reactive + localStorage）
+│  ├─ src\store\               # 全局 store（cart / profile / admin，reactive + localStorage）
 │  ├─ src\components\          # 通用组件（DishPopup / OrderDetailModal / EmptyState / ToastHost …）
 │  ├─ src\views\               # 用户端页面 + views\admin\* 后台页面
 │  └─ vite.config.js           # dev 代理 /api -> http://192.168.68.31:8081（host 也绑定该 IP）
@@ -79,13 +79,13 @@ npm run build    # 构建校验（已通过，158 modules）
 ```bash
 # 注意：shiguang_food.sql 只有表结构+数据，**没有 CREATE DATABASE / USE**，必须先建库并指定库名
 mysql -uroot -p123456 -e "CREATE DATABASE IF NOT EXISTS shiguang_food DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
-# 全新导入（必须是 utf8mb4，否则中文默认值报 Invalid default value；19 张表都带 DROP，会清数据）
+# 全新导入（必须是 utf8mb4，否则中文默认值报 Invalid default value；20 张表都带 DROP，会清数据）
 mysql -uroot -p123456 --default-character-set=utf8mb4 shiguang_food < shiguang_food.sql
 # 已有库只补迁移
 mysql -uroot -p123456 --default-character-set=utf8mb4 shiguang_food < springBootTest/sql/2026-11-04_profile_address.sql
 ```
 
-## 4. 已完成（八轮需求）
+## 4. 已完成（十一轮需求）
 
 ### 第一轮：五类交互/功能
 1. 美食卡片：点击进店铺详情、菜品弹窗、加入购物车（`store/cart.js` 按店铺维度）
@@ -153,6 +153,8 @@ hover 质感、响应式（860/600/520/380 断点 + 安全区）。
 
 ### 第六轮：立即下单（2026-11-16）
 
+> **已被第十一轮推翻**：这套「直购草稿 + /buy/:id」已经删除，下单只剩购物车一条路。本节仅作历史记录。
+
 需求：点「下单」不要跳购物车，直接进下单页。
 
 - 新增 `/#/buy/:id`（`BuyNowView.vue`）：选该店菜品 + 收货地址 + 提交订单在同一页完成；
@@ -213,6 +215,46 @@ hover 质感、响应式（860/600/520/380 断点 + 安全区）。
   左侧会话 + 未读角标，右侧回复，4 秒轮询，窄屏上下堆叠
 - 验证：接口链路 12 项全 PASS（开会话/欢迎语/双端收发/未读/越权/空消息），无头 Chrome 两端页面无控制台报错
 
+### 第十一轮：下单统一到购物车（2026-11-23）
+
+需求原话：「下单时，只要没有立马点结算就一律放入购物车，不分两个结算方式」。
+
+原来同一件事有两套口径：购物车（`store/cart.js` + `/order/:id`）和直购（`store/buyNow.js` + `/buy/:id`），
+首页/美食页卡片「下单」、菜品弹窗「立即下单」走后者，选中的菜不进购物车，用户挑着挑着就散了。
+
+- 现在的规则：**所有菜先进购物车；点了「提交并支付」才算结算，没点就一直留在车里。**
+- 删掉 `BuyNowView.vue`、`store/buyNow.js`、路由 `buy`（`/buy/:id` 老链接重定向到 `/order/:id`，不会 404）
+- 菜品弹窗：只剩「加入购物车」+「立即结算」，后者也是先入购物车再跳结算页，不再有「本单」概念
+- 首页/美食页卡片「下单」：该店车里有菜 → 直接进结算页；没菜 → 进店铺页挑菜（不再清空用户没结算的菜）
+- 结算页「已选美食」旁加「＋ 加点菜」，回店铺页继续往同一份车加；多店仍可 `/checkout-all` 一次性付清
+- **同店多菜一次结算**：一家店连续加多道菜（不同规格独立成行），底部栏实时汇总，点一次「提交并支付」
+  只生成 1 张带全部明细的订单，金额等于结算页合计，提交后只清该店的车
+- 后端 `POST /api/orders/direct` 与 `api/order.js` 的 `createDirectOrder` 保留未动，前端零调用（标了「历史接口」）
+- 验收：新增 `shiguang-food-login/verify-cart-unified.mjs`（无头 Chrome + CDP，Mock 模式不碰库）26 项全 PASS，
+  覆盖弹窗双按钮、立即结算落购物车、无 buyNow 草稿、首页两条下单分支、3 行 4 份一次结算 ¥105 只出 1 单；`vite build` 通过
+
+### 第十二轮：后台店铺起送价管理（2026-11-23）
+
+需求原话：「后台管理还要加一个店铺起送价管理，并建立数据库」。
+
+- 起送价字段本来就有（`restaurant.min_order`，2026-11-06 与配送费/送达时间/营业状态一起加的，70 家店都有值），
+  这次**没有重复加列**，而是把后台接上它；数据库只新增一张调整流水表 `restaurant_min_order_log`
+  （记 旧值→新值、操作人、时间），已写进 `shiguang_food.sql` 并 CREATE 到本地库
+- 后端三个接口：`GET /api/admin/restaurant`（70 家店带起送价/配送费/营业状态）、
+  `PUT /api/admin/restaurant/{id}/delivery`（0≤起送≤999、0≤配送≤99，金额真变了才写流水，`@Transactional`）、
+  `GET /api/admin/restaurant/min-order-logs?limit=20`
+- 后台新页面「🛵 起送价管理」（`/admin/restaurant`）：一行一店，可直接改起送价 / 配送费 / 送达文案 / 营业状态，
+  未保存的行黄底 + 出「保存」，底部展示最近 20 条调整记录；支持按店名/分类搜索、按营业状态筛选
+- 前台生效：结算页 `OrderView` 补了起送门槛（合计不足 → 按钮禁用「还差 ¥x 起送」），与店铺页底部栏口径一致；
+  多店合并结算 `CheckoutAllView` 提交前逐店预检（避免「前几单成功、后面失败」的半成功状态）
+- 后端兜底：`saveOrder` 统一校验 `total >= min_order`（等于放行、0 视为不设门槛），报错带店名与差额，
+  直接调接口也绕不过；为此把 `verify_features.py` / `verify_via_vite.py` 的下单金额抬到起送价以上、
+  新增「低于起送价被拒」断言（顺带修了 `verify_via_vite.py` 把首页 HTML 当 JSON 解析的老 bug）
+- 验收：新增 `shiguang-food-login/verify-min-order.mjs`，26 项全 PASS —— 后台真登录 → 改「巷子口牛肉面」
+  25/0 → 33.5/2 → 接口回读确认落库 → 流水出现 → 改回；结算页 ¥12 低于起送 ¥25 被拦、起送降到 ¥10 后放行；
+  多店 ¥12+¥60 提交被整体拦下且不生成订单、不清车；接口侧 `verify_features.py` 72/72、`verify_via_vite.py` 9/9；
+  跑完已把库里的测试流水清掉、店铺值还原
+
 ## 5. 关键约定（改代码前务必看）
 
 - **契约优先**：所有 `src/api/*.js` 的 `ENDPOINTS` 就是前后端契约，后端路径不要单方面改。
@@ -220,9 +262,13 @@ hover 质感、响应式（860/600/520/380 断点 + 安全区）。
 - **Spring 路由顺序**：`/search/suggest` 必须声明在 `/{id}` **之前**，否则被路径变量吃掉。
 - **统一返回**：`Result<T>{code,message,data}`，`code === 0` 成功；异常走 `BusinessException` + `GlobalExceptionHandler`。
 - **购物车按店铺隔离**：同一店铺加购合并，下单后只清该店铺。
-- **提交订单即支付（2026-11-20）**：两个下单入口共用 `saveOrder()`，新单一落库就是 `status=1 / 已支付`，
-  结算按钮是「提交并支付」，详情时间线从「已支付」开始。`status=0` 只存在于历史订单，
+- **提交订单即支付（2026-11-20）**：所有结算（单店购物车 / 多店合并 / 再来一单）共用 `saveOrder()`，新单一落库就是
+  `status=1 / 已支付`，结算按钮是「提交并支付」，详情时间线从「已支付」开始。`status=0` 只存在于历史订单，
   「待支付」筛选 / 「去支付」按钮仅为兼容老单保留（老单仍可 0→1 或 0→3）。验收脚本已按新口径更新。
+- **下单只有一条路（2026-11-23）**：任何「下单 / 加入购物车 / 立即结算」都只写 `store/cart.js` 这一份车，
+  没点结算就留在车里；**不要再加第二份草稿或第二种结算口径**（原来的 `store/buyNow.js` 就是这么被删掉的）。
+- **起送价只有一个源（2026-11-23）**：`restaurant.min_order`，后台「起送价管理」直接改它，
+  前台店铺页 + 结算页都按它拦单；`restaurant_min_order_log` 只是流水。别再建第二份起送价配置。
 - **订单聊天**：一单一会话（`chat_conversation.order_id` 唯一），用户只能操作自己账号的会话；
   未读用 `user_unread` / `merchant_unread` 双向计数，拉消息即清零。前端 3~4 秒轮询，不用 WebSocket；
   后台删订单不级联删会话（保留沟通记录）。
@@ -232,7 +278,7 @@ hover 质感、响应式（860/600/520/380 断点 + 安全区）。
 - **唯一数据库文件**：`java-main2/shiguang_food.sql` 是数据库内容的唯一落点，内容为线上库原样 dump
   （不加工、不增删数据）。以后所有库结构/数据变更都直接改库并重新 dump 覆盖这个文件，**不另建备份或迁移 SQL**。
 - **7 张 `admin_*` 快照表（Navicat 可见，仅此用途）**：`admin_nav` / `admin_search` / `admin_recommend` /
-  `admin_dish` / `admin_dashboard_stat` / `admin_user` / `admin_order`，共 19 张表（真实业务 12 + 快照 7）。它们是为满足「后台各模块
+  `admin_dish` / `admin_dashboard_stat` / `admin_user` / `admin_order`，共 20 张表（真实业务 13 + 快照 7）。它们是为满足「后台各模块
   在 Navicat 里能看到数据表和数据」而建的**静态快照**，**不是后台实时数据源**——后台 CRUD 仍读写真实业务表
   （`category`/`dish`/`user`/`orders`/`admin_config`），切勿让后台去读写这些快照表，否则重蹈「改了前台无效」。
   真实表变化后重跑 `python sync_admin_snapshot_tables.py`（在 `java-main2/`）刷新快照，再重新 dump 覆盖 SQL 文件。
@@ -243,9 +289,9 @@ hover 质感、响应式（860/600/520/380 断点 + 安全区）。
 **唯一清单在 `AI-CONTINUE.md` §8**（两份待办各自维护只会互相过期，2026-11-16 已合并）。
 
 人看的一句话版本：功能已齐，剩下的都是"可选优化"——Toast 统一、
-后台店铺管理、地址省市区级联、头像上传、接口鉴权。后台分类已在 2026-11-18 统一到真实 `category`
+后台店铺公告、地址省市区级联、头像上传、接口鉴权（店铺起送价/配送费/营业状态已于 2026-11-23 上线）。后台分类已在 2026-11-18 统一到真实 `category`
 （level/path 由后端维护、有引用时拒绝删除，`verify_category_crud.py` 14 项全 PASS；
-遗留表 `admin_category` 也已删除，现为 19 张表，含 7 张 `admin_*` 快照表与 2 张聊天表）。另外 `start-all.bat` 用的 `mvnw.cmd` 在本机有问题，
+遗留表 `admin_category` 也已删除，现为 20 张表，含 7 张 `admin_*` 快照表、2 张聊天表与 1 张起送价流水表）。另外 `start-all.bat` 用的 `mvnw.cmd` 在本机有问题，
 需要实测一次，不行就改成调 `restart_backend.py`。
 
 ## 7. 备份清单（重置系统前务必做）

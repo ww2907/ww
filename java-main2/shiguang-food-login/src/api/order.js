@@ -157,7 +157,12 @@ export async function createOrder({ restaurantId, restaurantName, account, items
 }
 
 /**
- * 立即下单（跳过购物车）。参数：{ restaurantId, restaurantName, account, items, addressId }
+ * 【历史接口，前端已不再调用】立即下单（跳过购物车）。
+ * 2026-11-23 起下单只有一条路：菜先进购物车，再用 createOrder 结算。
+ * 这里保留函数与 ORDER_ENDPOINTS.direct，是为了兼容后端仍开放的 POST /api/orders/direct
+ * （脚本/联调用），新代码不要再接它，否则又会出现第二套结算口径。
+ *
+ * 参数：{ restaurantId, restaurantName, account, items, addressId }
  *   items: [{ dishId, name, price, qty, specText }]
  *     - 真实模式下后端只认 dishId / qty / specText，单价由后端按 dish 表核价（基础价 + 规格加价）；
  *     - name / price 仅用于 mock 模式与本地展示，不参与真实链路的金额计算。

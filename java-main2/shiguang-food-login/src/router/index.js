@@ -6,7 +6,6 @@ import ForgotView from '../views/ForgotView.vue'
 import HomeView from '../views/HomeView.vue'
 import RestaurantView from '../views/RestaurantView.vue'
 import OrderView from '../views/OrderView.vue'
-import BuyNowView from '../views/BuyNowView.vue'
 import CheckoutAllView from '../views/CheckoutAllView.vue'
 import OrdersView from '../views/OrdersView.vue'
 import ChatView from '../views/ChatView.vue'
@@ -18,6 +17,7 @@ import NavManageView from '../views/admin/NavManageView.vue'
 import SearchManageView from '../views/admin/SearchManageView.vue'
 import RecommendManageView from '../views/admin/RecommendManageView.vue'
 import DishManageView from '../views/admin/DishManageView.vue'
+import RestaurantManageView from '../views/admin/RestaurantManageView.vue'
 import PriceManageView from '../views/admin/PriceManageView.vue'
 import UserManageView from '../views/admin/UserManageView.vue'
 import OrderManageView from '../views/admin/OrderManageView.vue'
@@ -33,8 +33,9 @@ const routes = [
   { path: '/home', name: 'home', component: HomeView },
   { path: '/food', name: 'food', component: FoodView },
   { path: '/restaurant/:id', name: 'restaurant', component: RestaurantView },
-  // 立即下单：跳过购物车，选菜 + 地址 + 提交在同一页完成
-  { path: '/buy/:id', name: 'buy', component: BuyNowView },
+  // 下单只有一条路：所有菜先进购物车，再在「购物车 · 结算」页提交。
+  // 旧的 /buy/:id（立即下单直购页）已下线，老链接重定向到购物车结算页。
+  { path: '/buy/:id', redirect: (to) => '/order/' + to.params.id },
   { path: '/order/:id', name: 'order', component: OrderView },
   // 合并结算：一次性付清所有店铺的购物车
   { path: '/checkout-all', name: 'checkout-all', component: CheckoutAllView },
@@ -55,6 +56,7 @@ const routes = [
       { path: 'search', name: 'admin-search', component: SearchManageView, meta: { admin: true } },
       { path: 'recommend', name: 'admin-recommend', component: RecommendManageView, meta: { admin: true } },
       { path: 'dish', name: 'admin-dish', component: DishManageView, meta: { admin: true } },
+      { path: 'restaurant', name: 'admin-restaurant', component: RestaurantManageView, meta: { admin: true } },
       { path: 'price', name: 'admin-price', component: PriceManageView, meta: { admin: true } },
       { path: 'user', name: 'admin-user', component: UserManageView, meta: { admin: true } },
       { path: 'order', name: 'admin-order', component: OrderManageView, meta: { admin: true } },
@@ -73,7 +75,7 @@ const router = createRouter({
 //  - 后台受保护页面未登录 / 账号不在白名单 → 后台登录页
 //  - 非白名单账号访问后台登录页 → 首页（后台只对 www 开放）
 //  - 已登录访问进入页 → 首页
-const PROTECTED = ['home', 'food', 'restaurant', 'buy', 'order', 'checkout-all', 'orders', 'chat', 'profile']
+const PROTECTED = ['home', 'food', 'restaurant', 'order', 'checkout-all', 'orders', 'chat', 'profile']
 router.beforeEach((to) => {
   if (PROTECTED.includes(to.name) && !isLoggedIn()) {
     return { name: 'login' }

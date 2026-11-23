@@ -10,7 +10,7 @@ import AppNav from '../components/layout/AppNav.vue'
 import AppSearch from '../components/layout/AppSearch.vue'
 import AppTabbar from '../components/layout/AppTabbar.vue'
 import LocationBar from '../components/LocationBar.vue'
-import { buyNow } from '../store/buyNow.js'
+import { cart } from '../store/cart.js'
 
 const router = useRouter()
 const route = useRoute()
@@ -106,18 +106,18 @@ function goFood() {
   router.push('/food')
 }
 
-// ---------- 下单：直接进入「立即下单」页 ----------
+// ---------- 下单：一律走购物车 ----------
 // 点进店铺详情
 function openDetail(r) {
   router.push('/restaurant/' + (r.id || r.name))
 }
-// 点击「下单」直接进下单页（/buy/:id）：选菜 + 地址 + 提交都在这一页完成，
-// 不再跳到「购物车 · 结算」，购物车里的旧商品也不会被带进这一单。
+// 店里有未结算的菜：直接进这家店的购物车结算页；还没点菜：进店铺页去挑。
+// 「立即下单」那套独立草稿已取消，选中的菜只进购物车，没点结算就一直留在车里。
 function onOrder(r) {
-  const id = r.id || r.name
-  // 每次从首页点「下单」都是一份新的本单：先清掉这家店上次没提交的草稿
-  buyNow.clearDraft(id)
-  router.push('/buy/' + id)
+  const id = String(r.id || r.name)
+  const draft = cart.state.data[id]
+  const hasItems = draft && Object.keys(draft.items || {}).length > 0
+  router.push((hasItems ? '/order/' : '/restaurant/') + id)
 }
 
 // ---------- 轻提示 ----------

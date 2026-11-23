@@ -36,7 +36,6 @@ q = urllib.parse.quote
 print("检查 Vite 代理链路 (5173 -> 8081)")
 
 cases = [
-    ("首页入口HTML", "/"),
     ("店铺详情", "/api/restaurants/1"),
     ("美食列表+排序", "/api/restaurants/food?sort=price&order=asc"),
     ("分类", "/api/restaurants/categories"),
@@ -47,6 +46,19 @@ cases = [
 ]
 
 ok = 0
+
+# 首页是 HTML 不是 JSON，单独判断（原来混在 cases 里 json.loads 必挂，被当成失败）
+try:
+    with op.open("http://127.0.0.1:5173/", timeout=15) as r:
+        html = r.read().decode("utf-8", "ignore")
+    if r.status == 200 and "<div id=\"app\"" in html:
+        print("  [PASS] %-14s code=200  含 #app 挂载点" % "首页入口HTML")
+        ok += 1
+    else:
+        print("  [FAIL] %-14s 200 但没找到 #app 挂载点" % "首页入口HTML")
+except Exception as e:
+    print("  [FAIL] %-14s %s" % ("首页入口HTML", str(e)[:120]))
+
 for name, path in cases:
     code, data = get(path)
     if "raw" in data or "err" in data:
@@ -63,7 +75,8 @@ for name, path in cases:
 # 下单链路（经代理）
 code, data = post("/api/orders", {
     "restaurantId": 3, "restaurantName": "糖潮甜品铺", "account": "demo",
-    "items": [{"dishId": None, "name": "代理链路测试", "price": 9.9, "qty": 1}]
+    # 金额必须 >= 该店起送价（糖潮甜品铺 min_order=30），后端 2026-11-23 起会拦低于起送价的单
+    "items": [{"dishId": None, "name": "代理链路测试", "price": 30, "qty": 1}]
 })
 if code == 200 and data.get("code") == 0:
     print("  [PASS] %-14s 订单号=%s" % ("线上下单", data["data"].get("orderNo")))
@@ -71,4 +84,4 @@ if code == 200 and data.get("code") == 0:
 else:
     print("  [FAIL] 线上下单", code, str(data)[:150])
 
-print("\n代理链路：%d/%d 通过" % (ok, len(cases) + 1))
+print("\n代理链路：%d/%d 通过" % (ok, len(cases) + 2))

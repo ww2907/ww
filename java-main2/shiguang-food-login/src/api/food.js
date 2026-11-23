@@ -101,6 +101,19 @@ function openStatusFor(r) {
   return Number(r.id) % 7 === 0 ? 0 : 1
 }
 
+// 后台「起送价管理」在 mock 模式下把调整结果写到这个键，
+// 首页 / 美食页 / 店铺页读同一份，保证演示时改了后台，前台立刻能看到。
+const MOCK_DELIVERY_KEY = 'shiguang_shop_delivery'
+function mockDeliveryOverride(id) {
+  if (typeof localStorage === 'undefined') return null
+  try {
+    const all = JSON.parse(localStorage.getItem(MOCK_DELIVERY_KEY) || '{}')
+    return all && all[id] ? all[id] : null
+  } catch (e) {
+    return null
+  }
+}
+
 // 给餐厅对象附加「人均价格」「距离(米)」「经营字段」。
 // 非破坏性：真实后端已返回时优先用后端值，缺失才用派生值兜底。
 function withSortFields(r) {
@@ -109,10 +122,15 @@ function withSortFields(r) {
   const distanceM =
     r.distanceM != null && r.distanceM !== '' ? Number(r.distanceM) : parseDistance(r.distance)
   const dm = Number.isFinite(distanceM) ? distanceM : 999999
-  const minOrder = r.minOrder != null ? Number(r.minOrder) : minOrderFor(r)
-  const deliveryFee = r.deliveryFee != null ? Number(r.deliveryFee) : deliveryFeeFor(dm)
-  const eta = r.eta != null && r.eta !== '' ? r.eta : etaFor(dm)
-  const openStatus = r.openStatus != null ? Number(r.openStatus) : openStatusFor(r)
+  const ov = mockDeliveryOverride(r.id) || {}
+  const minOrder = (ov.minOrder != null ? ov.minOrder : r.minOrder) != null
+    ? Number(ov.minOrder != null ? ov.minOrder : r.minOrder) : minOrderFor(r)
+  const deliveryFee = (ov.deliveryFee != null ? ov.deliveryFee : r.deliveryFee) != null
+    ? Number(ov.deliveryFee != null ? ov.deliveryFee : r.deliveryFee) : deliveryFeeFor(dm)
+  const etaRaw = ov.eta != null ? ov.eta : r.eta
+  const eta = etaRaw != null && etaRaw !== '' ? etaRaw : etaFor(dm)
+  const openRaw = ov.openStatus != null ? ov.openStatus : r.openStatus
+  const openStatus = openRaw != null ? Number(openRaw) : openStatusFor(r)
   return {
     ...r,
     price: Number.isFinite(price) ? price : priceFor(r),

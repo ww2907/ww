@@ -30,6 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -197,6 +198,19 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             BigDecimal price = (it.getPrice() == null) ? BigDecimal.ZERO : it.getPrice();
             total = total.add(price.multiply(BigDecimal.valueOf(it.getQty())));
             itemCount += it.getQty();
+        }
+
+        // 起送价校验（2026-11-23）：min_order 由后台「起送价管理」维护，前台店铺页/结算页都会先拦一道，
+        // 这里再兜一层，防止直接调接口绕过。等于起送价算达标；min_order 为空或 0 视为不设门槛。
+        BigDecimal minOrder = restaurant.getMinOrder();
+        if (minOrder != null && minOrder.compareTo(BigDecimal.ZERO) > 0
+                && total.compareTo(minOrder) < 0) {
+            BigDecimal diff = minOrder.subtract(total).setScale(2, RoundingMode.HALF_UP);
+            String name = restaurantName != null && !restaurantName.trim().isEmpty()
+                    ? restaurantName.trim() : restaurant.getName();
+            throw new BusinessException("「" + name + "」还差 ¥" + diff.toPlainString()
+                    + " 才到起送价 ¥" + minOrder.setScale(2, RoundingMode.HALF_UP).toPlainString()
+                    + "，再加点菜吧");
         }
 
         // 落库主表

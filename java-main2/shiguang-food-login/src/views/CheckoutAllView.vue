@@ -5,6 +5,7 @@ import { cart } from '../store/cart.js'
 import { session } from '../store.js'
 import { getAddresses, initProfileForAccount, loadAddresses } from '../store/profile.js'
 import { createOrder } from '../api/order.js'
+import { getRestaurantDetail } from '../api/restaurant.js'
 import { toast } from '../composables/useToast.js'
 import { useShellNav } from '../composables/useShellNav.js'
 import AppHeader from '../components/layout/AppHeader.vue'
@@ -63,6 +64,28 @@ function goBack() {
   router.push('/home')
 }
 
+// 起送价预检（2026-11-23）：合并结算是「一店一单」循环提交，后端现在也校验起送价。
+// 若不先整体检查，会出现「前几家已下单、后面那家失败」的半成功状态，所以提交前先逐店比一次。
+// 拿不到店铺信息时跳过该店（交给后端兜底），不影响正常下单。
+async function belowMinStores(snapshot) {
+  const bad = []
+  for (const g of snapshot) {
+    let store = null
+    try {
+      store = await getRestaurantDetail(g.restaurantId)
+    } catch (e) {
+      continue
+    }
+    const min = store && store.minOrder != null ? Number(store.minOrder) : 0
+    if (!(min > 0)) continue
+    const total = g.items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 0), 0)
+    if (total + 0.001 < min) {
+      bad.push(`${g.restaurantName || store.name} 还差 ¥${(min - total).toFixed(2)}`)
+    }
+  }
+  return bad
+}
+
 async function submitAll() {
   if (!groups.value.length || submitting.value) return
   if (!currentAddress.value) {
@@ -70,7 +93,6 @@ async function submitAll() {
     addrModal.value = true
     return
   }
-  submitting.value = true
   // 快照：提交过程中购物车可能被响应式更新，先固定住要下单的数据
   const snapshot = groups.value.map((g) => ({
     restaurantId: g.restaurantId,
@@ -82,6 +104,14 @@ async function submitAll() {
       qty: it.qty
     }))
   }))
+
+  submitting.value = true
+  const bad = await belowMinStores(snapshot)
+  if (bad.length) {
+    submitting.value = false
+    toast('这些店铺还没到起送价：' + bad.join('；'), 'error')
+    return
+  }
   const created = []
   try {
     for (const g of snapshot) {

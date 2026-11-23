@@ -7,6 +7,7 @@
 //   - 返回结构约定：{ code: 0, data: {...}, message: 'ok' }
 // ============================================================
 import { adminData, setAdminSession, persistAdminData, clearAdminSession, canEnterAdmin, ADMIN_PRIMARY_ACCOUNT } from '../store/admin.js'
+import { MOCK_RESTAURANTS, enrichRestaurant } from './food.js'
 
 // 后台是否使用本地模拟：由独立的 VITE_ADMIN_USE_MOCK 控制，
 // 这样可在「用户登录仍走 mock」的前提下，单独把后台管理切到真实后端。
@@ -21,6 +22,8 @@ export const ADMIN_ENDPOINTS = {
   category: '/admin/category',
   dish: '/admin/dish',
   restaurantOptions: '/admin/restaurant/options',
+  restaurant: '/admin/restaurant',
+  minOrderLogs: '/admin/restaurant/min-order-logs',
   stats: '/admin/stats',
   user: '/admin/user',
   order: '/admin/order',
@@ -223,6 +226,97 @@ export async function removeDish(id) {
     return { ok: true }
   }
   return httpReq('delete', ADMIN_ENDPOINTS.dish + '/' + id)
+}
+
+// ============ 4.1 店铺起送价（后台「起送价管理」）============
+// 真实模式写的是 restaurant.min_order / delivery_fee —— 与前台店铺页、结算页读的是同一份数据；
+// mock 模式写到 localStorage 的 shiguang_shop_delivery，api/food.js 会读同一份覆盖值，
+// 所以演示时后台改完，首页「起送 ¥x」也会跟着变。
+const MOCK_DELIVERY_KEY = 'shiguang_shop_delivery'
+const MOCK_DELIVERY_LOG_KEY = 'shiguang_shop_delivery_logs'
+
+function readDeliveryMap() {
+  try { return JSON.parse(localStorage.getItem(MOCK_DELIVERY_KEY) || '{}') || {} } catch (e) { return {} }
+}
+function writeDeliveryMap(m) {
+  try { localStorage.setItem(MOCK_DELIVERY_KEY, JSON.stringify(m)) } catch (e) { /* ignore */ }
+}
+function readDeliveryLogs() {
+  try { return JSON.parse(localStorage.getItem(MOCK_DELIVERY_LOG_KEY) || '[]') || [] } catch (e) { return [] }
+}
+function writeDeliveryLogs(list) {
+  try { localStorage.setItem(MOCK_DELIVERY_LOG_KEY, JSON.stringify(list.slice(0, 50))) } catch (e) { /* ignore */ }
+}
+
+/** 店铺列表（含起送价 / 配送费 / 营业状态）：GET /admin/restaurant */
+export async function listAdminRestaurants() {
+  if (!ADMIN_USE_MOCK) return httpReq('get', ADMIN_ENDPOINTS.restaurant)
+  await delay(150)
+  const ov = readDeliveryMap()
+  return MOCK_RESTAURANTS.map((r) => {
+    const x = enrichRestaurant(r)
+    const o = ov[r.id] || {}
+    return {
+      id: r.id,
+      name: r.name,
+      emoji: r.emoji,
+      cat: r.cat,
+      minOrder: o.minOrder != null ? o.minOrder : x.minOrder,
+      deliveryFee: o.deliveryFee != null ? o.deliveryFee : x.deliveryFee,
+      eta: o.eta != null && o.eta !== '' ? o.eta : x.eta,
+      openStatus: o.openStatus != null ? o.openStatus : x.openStatus
+    }
+  })
+}
+
+/** 改起送价 / 配送费：PUT /admin/restaurant/{id}/delivery  body: { minOrder, deliveryFee, eta?, openStatus?, operator? } */
+export async function updateRestaurantDelivery(id, payload) {
+  if (!ADMIN_USE_MOCK) {
+    return httpReq('put', ADMIN_ENDPOINTS.restaurant + '/' + id + '/delivery', payload)
+  }
+  await delay(180)
+  const all = await listAdminRestaurants()
+  const cur = all.find((x) => Number(x.id) === Number(id))
+  if (!cur) throw new Error('店铺不存在')
+
+  const minOrder = round2(payload.minOrder)
+  const deliveryFee = payload.deliveryFee != null ? round2(payload.deliveryFee) : Number(cur.deliveryFee)
+  if (!Number.isFinite(minOrder) || minOrder < 0 || minOrder > 999) throw new Error('起送价需在 0 ~ 999 元之间')
+  if (!Number.isFinite(deliveryFee) || deliveryFee < 0 || deliveryFee > 99) throw new Error('配送费需在 0 ~ 99 元之间')
+
+  const eta = payload.eta != null ? String(payload.eta).trim() : cur.eta
+  const openStatus = payload.openStatus != null ? Number(payload.openStatus) : Number(cur.openStatus)
+
+  const ov = readDeliveryMap()
+  ov[id] = { minOrder, deliveryFee, eta, openStatus }
+  writeDeliveryMap(ov)
+
+  if (Number(cur.minOrder) !== minOrder || Number(cur.deliveryFee) !== deliveryFee) {
+    const logs = readDeliveryLogs()
+    const d = new Date()
+    const pad = (n) => String(n).padStart(2, '0')
+    logs.unshift({
+      id: d.getTime(),
+      restaurantId: Number(id),
+      restaurantName: cur.name,
+      oldMinOrder: Number(cur.minOrder),
+      newMinOrder: minOrder,
+      oldDeliveryFee: Number(cur.deliveryFee),
+      newDeliveryFee: deliveryFee,
+      operator: payload.operator || 'admin',
+      createdAt: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+    })
+    writeDeliveryLogs(logs)
+  }
+
+  return { id: Number(id), name: cur.name, minOrder, deliveryFee, eta, openStatus, logged: true }
+}
+
+/** 最近调整记录：GET /admin/restaurant/min-order-logs?limit=20 */
+export async function listMinOrderLogs(limit = 20) {
+  if (!ADMIN_USE_MOCK) return httpReq('get', ADMIN_ENDPOINTS.minOrderLogs, null, { limit })
+  await delay(80)
+  return readDeliveryLogs().slice(0, limit)
 }
 
 // ============ 8. 数字管理 · 经营数据看板 ============
