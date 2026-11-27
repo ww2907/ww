@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { cart } from '../../store/cart.js'
+import { dishImage } from '../../utils/images.js'
 
 // ============================================================
 // 首页导航栏的购物车入口
@@ -104,7 +105,7 @@ onUnmounted(() => {
             </div>
             <ul class="ce-g-items">
               <li class="ce-g-item" v-for="it in g.items" :key="it.dishKey">
-                <span class="ce-i-emoji">{{ it.emoji }}</span>
+                <img class="ce-i-emoji" :src="dishImage(it)" :alt="it.name" loading="lazy" />
                 <div class="ce-i-main">
                   <div class="ce-i-name">{{ it.name }}</div>
                   <div class="ce-i-spec" v-if="it.specText">{{ it.specText }}</div>
@@ -225,7 +226,7 @@ onUnmounted(() => {
 
 .ce-g-items { list-style: none; margin-top: 6px; }
 .ce-g-item { display: flex; align-items: center; gap: 8px; padding: 7px 0; }
-.ce-i-emoji { width: 30px; height: 30px; flex: none; border-radius: 9px; font-size: 16px; display: grid; place-items: center; background: linear-gradient(135deg, rgba(0,184,148,0.15), rgba(0,206,201,0.15)); }
+.ce-i-emoji { width: 36px; height: 30px; flex: none; border-radius: 9px; object-fit: cover; background: #eef4f3; }
 .ce-i-main { flex: 1; min-width: 0; }
 .ce-i-name { font-size: 12px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ce-i-spec { font-size: 11px; color: var(--muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { listAdminRestaurants, updateRestaurantDelivery, listMinOrderLogs } from '../../api/admin.js'
 import { adminSession } from '../../store/admin.js'
+import { shopImage } from '../../utils/images.js'
 
 const rows = ref([])
 const logs = ref([])
@@ -175,7 +176,7 @@ async function save(r) {
             :class="{ dirty: dirty(r), saving: savingId === r.id }"
           >
             <div class="shop">
-              <span class="emoji">{{ r.emoji || '🍽️' }}</span>
+              <img class="emoji" :src="shopImage(r)" :alt="r.name" loading="lazy" />
               <div class="shop-text">
                 <strong>{{ r.name }}</strong>
                 <small>{{ r.cat || '未分类' }} · #{{ r.id }}<span v-if="r.minOrder === 0" class="tag">免起送</span></small>
@@ -278,7 +279,7 @@ async function save(r) {
 .row.saving { opacity: 0.7; }
 
 .shop { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.shop .emoji { width: 34px; height: 34px; display: grid; place-items: center; background: #f2f8f7; border-radius: 10px; font-size: 18px; flex: none; }
+.shop .emoji { width: 42px; height: 34px; object-fit: cover; background: #f2f8f7; border-radius: 10px; flex: none; }
 .shop-text { display: flex; flex-direction: column; min-width: 0; }
 .shop-text strong { font-size: 13px; color: #0c3d39; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .shop-text small { font-size: 11px; color: #94aaa7; }

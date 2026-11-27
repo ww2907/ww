@@ -8,6 +8,7 @@ import { session } from '../store.js'
 import { getAddresses, initProfileForAccount, loadAddresses } from '../store/profile.js'
 import { toast } from '../composables/useToast.js'
 import { useShellNav } from '../composables/useShellNav.js'
+import { dishImage, shopImage } from '../utils/images.js'
 import AppHeader from '../components/layout/AppHeader.vue'
 import AddressManageModal from '../components/AddressManageModal.vue'
 import EmptyState from '../components/EmptyState.vue'
@@ -206,7 +207,7 @@ onMounted(async () => {
 
       <!-- 店铺信息 -->
       <section class="block store">
-        <div class="store-emoji">{{ store ? store.emoji : '🍜' }}</div>
+        <img class="store-emoji" :src="shopImage(store || { id: rid })" alt="店铺图片" />
         <div class="store-info">
           <div class="store-name">{{ store ? store.name : (cart.getRestaurantCart(rid).restaurantName || '店铺') }}</div>
           <div class="store-sub">
@@ -224,7 +225,7 @@ onMounted(async () => {
         </div>
         <ul class="menu">
           <li class="dish" v-for="d in items" :key="d.dishKey">
-            <div class="dish-emoji">{{ d.emoji }}</div>
+            <img class="dish-emoji" :src="dishImage(d)" :alt="d.name" loading="lazy" />
             <div class="dish-main">
               <div class="dish-name">{{ d.name }}</div>
               <div class="dish-spec" v-if="d.specText">{{ d.specText }}</div>
@@ -375,9 +376,8 @@ onMounted(async () => {
 
 /* 店铺信息 */
 .store { display: flex; align-items: center; gap: 14px; }.store-emoji {
-  width: 46px; height: 46px; flex: none; border-radius: 13px; font-size: 26px;
-  background: linear-gradient(135deg, rgba(0, 184, 148, 0.15), rgba(0, 206, 201, 0.15));
-  display: grid; place-items: center;
+  width: 58px; height: 46px; flex: none; border-radius: 13px;
+  object-fit: cover; background: #eef4f3;
 }
 .store-info { min-width: 0; }
 .store-name { font-size: 15px; font-weight: 800; color: var(--ink); }
@@ -390,9 +390,8 @@ onMounted(async () => {
   background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px;
 }
 .dish-emoji {
-  width: 48px; height: 48px; flex: none; border-radius: 13px; font-size: 26px;
-  background: linear-gradient(135deg, rgba(0,184,148,0.15), rgba(0,206,201,0.15));
-  display: grid; place-items: center;
+  width: 56px; height: 48px; flex: none; border-radius: 13px;
+  object-fit: cover; background: #eef4f3;
 }
 .dish-main { flex: 1; min-width: 0; }
 .dish-name { font-size: 15px; font-weight: 800; color: var(--ink); }

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { listCategories, listDishes, updateDishPrice, batchUpdatePrice, getDashboard, listRestaurantOptions } from '../../api/admin.js'
+import { dishImage } from '../../utils/images.js'
 
 const categories = ref([])
 const dishes = ref([])
@@ -336,7 +337,7 @@ onUnmounted(() => clearTimeout(toastTimer))
             </div>
             <div class="row" v-for="d in dishes" :key="d.id">
               <span class="c-sel"><input type="checkbox" v-model="d.selected" /></span>
-              <span class="c-emoji">{{ d.emoji }}</span>
+              <img class="c-emoji" :src="dishImage(d)" :alt="d.name" loading="lazy" />
               <span class="c-name">
                 <strong>{{ d.name }}</strong>
                 <small>{{ catName[d.categoryId] || '未分类' }}</small>
@@ -448,7 +449,7 @@ onUnmounted(() => clearTimeout(toastTimer))
 .c-name strong { font-size: 14px; font-weight: 800; color: #0c3d39; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c-name small { font-size: 11px; color: #94aaa7; }
 .c-sel, .c-emoji { display: flex; justify-content: center; }
-.c-emoji { font-size: 22px; }
+.c-emoji { width: 38px; height: 30px; object-fit: cover; border-radius: 8px; }
 .c-sel input { width: 18px; height: 18px; accent-color: #00b894; cursor: pointer; }
 
 .editor { display: flex; align-items: center; gap: 6px; }

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { getOrderDetail } from '../api/order.js'
 import { openChatConversation, getChatMessages, sendChatMessage } from '../api/chat.js'
 import { session } from '../store.js'
+import { shopImage } from '../utils/images.js'
 import { toast } from '../composables/useToast.js'
 import { useShellNav } from '../composables/useShellNav.js'
 import AppHeader from '../components/layout/AppHeader.vue'
@@ -157,7 +158,7 @@ onUnmounted(() => {
       <section class="chat-head">
         <button class="back" @click="backToOrders">← 我的订单</button>
         <div class="who" v-if="order">
-          <div class="avatar">🍜</div>
+          <img class="avatar" :src="shopImage(order)" :alt="order.restaurantName" />
           <div class="who-text">
             <strong>{{ order.restaurantName }}</strong>
             <span>订单 {{ order.orderNo }}</span>
@@ -194,7 +195,7 @@ onUnmounted(() => {
             class="msg-row"
             :class="{ mine: m.senderType === 'user' }"
           >
-            <div class="msg-avatar" v-if="m.senderType !== 'user'">🍜</div>
+            <img class="msg-avatar" v-if="m.senderType !== 'user'" :src="shopImage(order)" :alt="order.restaurantName" />
             <div class="msg-main">
               <div class="msg-meta">
                 <span class="msg-name">{{ m.senderType === 'user' ? '我' : (m.senderName || order.restaurantName) }}</span>
@@ -272,7 +273,7 @@ onUnmounted(() => {
 .who { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
 .avatar {
   width: 42px; height: 42px; border-radius: 13px; flex: none;
-  display: grid; place-items: center; font-size: 22px;
+  object-fit: cover;
   background: linear-gradient(135deg, rgba(0, 184, 148, 0.18), rgba(0, 206, 201, 0.18));
 }
 .who-text { display: flex; flex-direction: column; min-width: 0; }
@@ -326,6 +327,7 @@ onUnmounted(() => {
   width: 34px; height: 34px; border-radius: 50%; flex: none;
   display: grid; place-items: center; font-size: 18px;
   background: rgba(0, 184, 148, 0.14);
+  object-fit: cover;
 }
 .msg-avatar.me { background: rgba(255, 193, 7, 0.2); }
 .msg-main { max-width: min(76%, 560px); display: flex; flex-direction: column; gap: 4px; }

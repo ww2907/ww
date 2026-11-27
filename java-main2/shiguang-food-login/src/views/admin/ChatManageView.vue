@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import { listChatConversations, listChatMessages, sendChatReply } from '../../api/admin.js'
+import { shopImage } from '../../utils/images.js'
 
 // ============================================================
 // 后台 · 客服消息
@@ -218,7 +219,7 @@ onUnmounted(() => {
           :class="{ active: c.id === activeId }"
           @click="selectConversation(c)"
         >
-          <span class="conv-avatar">🍜</span>
+          <img class="conv-avatar" :src="shopImage(c)" :alt="c.restaurantName" />
           <span class="conv-main">
             <span class="conv-top">
               <strong>{{ c.restaurantName || '店铺' }}</strong>
@@ -235,7 +236,7 @@ onUnmounted(() => {
       <section class="conv-panel">
         <template v-if="activeConv">
           <header class="panel-head">
-            <div class="ph-avatar">🍜</div>
+            <img class="ph-avatar" :src="shopImage(activeConv)" :alt="activeConv.restaurantName" />
             <div class="ph-text">
               <strong>{{ activeConv.restaurantName }}</strong>
               <span>订单 {{ activeConv.orderNo }} · 用户 {{ activeConv.userName || activeConv.account }}</span>
@@ -259,7 +260,7 @@ onUnmounted(() => {
                 </div>
                 <div class="bubble">{{ m.content }}</div>
               </div>
-              <div class="msg-avatar me" v-if="m.senderType === 'merchant'">🍜</div>
+              <img class="msg-avatar me" v-if="m.senderType === 'merchant'" :src="shopImage(activeConv)" :alt="activeConv.restaurantName" />
             </div>
           </div>
 
@@ -339,7 +340,7 @@ onUnmounted(() => {
 }
 .conv-item:hover { background: rgba(0, 184, 148, 0.05); }
 .conv-item.active { background: rgba(0, 184, 148, 0.1); box-shadow: inset 3px 0 0 #00b894; }
-.conv-avatar { width: 36px; height: 36px; flex: none; border-radius: 11px; display: grid; place-items: center; font-size: 19px; background: linear-gradient(135deg, rgba(0,184,148,0.16), rgba(0,206,201,0.16)); }
+.conv-avatar { width: 36px; height: 36px; flex: none; border-radius: 11px; object-fit: cover; background: linear-gradient(135deg, rgba(0,184,148,0.16), rgba(0,206,201,0.16)); }
 .conv-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .conv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .conv-top strong { font-size: 13px; font-weight: 900; color: #0c3d39; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -355,7 +356,7 @@ onUnmounted(() => {
   display: flex; flex-direction: column; overflow: hidden; min-width: 0;
 }
 .panel-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #eef4f3; }
-.ph-avatar { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; background: linear-gradient(135deg, rgba(0,184,148,0.16), rgba(0,206,201,0.16)); }
+.ph-avatar { width: 38px; height: 38px; border-radius: 12px; object-fit: cover; background: linear-gradient(135deg, rgba(0,184,148,0.16), rgba(0,206,201,0.16)); }
 .ph-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .ph-text strong { font-size: 14px; font-weight: 900; color: #0c3d39; }
 .ph-text span { font-size: 11px; color: #7a948f; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -370,7 +371,7 @@ onUnmounted(() => {
 .msg-row { display: flex; align-items: flex-start; gap: 8px; }
 .msg-row.mine { justify-content: flex-end; }
 .msg-avatar { width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 17px; background: rgba(255, 193, 7, 0.2); }
-.msg-avatar.me { background: rgba(0,184,148,0.16); }
+.msg-avatar.me { background: rgba(0,184,148,0.16); object-fit: cover; }
 .msg-main { max-width: min(72%, 560px); display: flex; flex-direction: column; gap: 4px; }
 .msg-row.mine .msg-main { align-items: flex-end; }
 .msg-meta { display: flex; align-items: center; gap: 8px; font-size: 10px; color: #8aa5a1; }

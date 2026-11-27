@@ -10,11 +10,14 @@ import com.fenglin.springboottest.mapper.ChatConversationMapper;
 import com.fenglin.springboottest.mapper.ChatMessageMapper;
 import com.fenglin.springboottest.mapper.OrderMapper;
 import com.fenglin.springboottest.mapper.UserMapper;
+import com.fenglin.springboottest.service.AiReplyService;
 import com.fenglin.springboottest.service.ChatService;
 import com.fenglin.springboottest.vo.ChatConversationVO;
 import com.fenglin.springboottest.vo.ChatMessageVO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -37,15 +40,18 @@ public class ChatServiceImpl implements ChatService {
     private final ChatMessageMapper messageMapper;
     private final OrderMapper orderMapper;
     private final UserMapper userMapper;
+    private final AiReplyService aiReplyService;
 
     public ChatServiceImpl(ChatConversationMapper conversationMapper,
                            ChatMessageMapper messageMapper,
                            OrderMapper orderMapper,
-                           UserMapper userMapper) {
+                           UserMapper userMapper,
+                           AiReplyService aiReplyService) {
         this.conversationMapper = conversationMapper;
         this.messageMapper = messageMapper;
         this.orderMapper = orderMapper;
         this.userMapper = userMapper;
+        this.aiReplyService = aiReplyService;
     }
 
     @Override
@@ -156,6 +162,25 @@ public class ChatServiceImpl implements ChatService {
         conv.setLastMessageAt(msg.getCreatedAt());
         conv.setMerchantUnread(nvl(conv.getMerchantUnread()) + 1);
         conversationMapper.updateById(conv);
+
+        // 当前方法带事务：等用户消息真正提交后，再异步触发「隐形客服」自动回复。
+        // 这样即使自动回复失败或稍后写入，也不影响用户消息的保存与即时返回。
+        final Long convId = conversationId;
+        final String sentText = text;
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    try {
+                        aiReplyService.replyAsync(convId, sentText);
+                    } catch (Exception ignored) {
+                        // 自动回复是增强功能，任何异常都不应影响已提交的用户消息
+                    }
+                }
+            });
+        } else {
+            aiReplyService.replyAsync(convId, sentText);
+        }
         return toMessageVO(msg);
     }
 

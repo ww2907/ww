@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { shopImage } from '../utils/images.js'
 
 const props = defineProps({
   show: { type: Boolean, default: false },
@@ -70,7 +71,7 @@ const canReorder = computed(() => props.order && props.order.items && props.orde
 
           <!-- 店铺 -->
           <section class="block store">
-            <div class="store-emoji">🍜</div>
+            <img class="store-emoji" :src="shopImage(order)" alt="店铺图片" />
             <div class="store-info">
               <div class="store-name">{{ order.restaurantName }}</div>
               <div class="store-sub">🧾 订单店铺</div>
@@ -192,9 +193,8 @@ const canReorder = computed(() => props.order && props.order.items && props.orde
 .addr-phone { font-size: 12px; font-weight: 700; color: var(--muted); }
 .addr-text { font-size: 13px; color: var(--ink); line-height: 1.6; }
 .store-emoji {
-  width: 44px; height: 44px; flex: none; border-radius: 13px; font-size: 24px;
-  background: linear-gradient(135deg, rgba(0,184,148,0.15), rgba(0,206,201,0.15));
-  display: grid; place-items: center;
+  width: 56px; height: 44px; flex: none; border-radius: 13px;
+  object-fit: cover; background: #eef4f3;
 }
 .store-info { min-width: 0; }
 .store-name { font-size:15px; font-weight: 800; color: var(--ink); }

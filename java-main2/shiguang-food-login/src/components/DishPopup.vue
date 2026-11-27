@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { cart } from '../store/cart.js'
+import { dishImage } from '../utils/images.js'
 
 // ============================================================
 // 菜品规格弹窗
@@ -138,7 +139,7 @@ function close() {
           <button class="dp-close" @click="close" title="关闭">✕</button>
 
           <div class="dp-hero">
-            <div class="dp-emoji">{{ dish.emoji || '🍽️' }}</div>
+            <img class="dp-emoji" :src="dishImage(dish)" :alt="dish.name" />
             <div class="dp-hero-text">
               <h3 class="dp-name">{{ dish.name }}</h3>
               <div class="dp-price">¥{{ unitPrice.toFixed(2) }}</div>
@@ -229,9 +230,8 @@ function close() {
 
 .dp-hero { display: flex; align-items: center; gap: 14px; }
 .dp-emoji {
-  width: 64px; height: 64px; flex: none; border-radius: 18px; font-size: 34px;
-  background: linear-gradient(135deg, rgba(0, 184, 148, 0.15), rgba(0, 206, 201, 0.15));
-  display: grid; place-items: center;
+  width: 88px; height: 72px; flex: none; border-radius: 18px;
+  object-fit: cover; background: #eef4f3;
 }
 .dp-hero-text { min-width: 0; }
 .dp-name { font-size: 19px; font-weight: 900; color: var(--ink); }

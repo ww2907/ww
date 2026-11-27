@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { MOCK_RESTAURANTS } from '../../api/food.js'
 import { getRecommend, updateRecommend } from '../../api/admin.js'
+import { shopImage } from '../../utils/images.js'
 
 const all = MOCK_RESTAURANTS
 const selected = ref(new Set())
@@ -83,7 +84,7 @@ onUnmounted(() => clearTimeout(toastTimer))
     <div v-else class="list">
       <div class="item" v-for="r in filtered" :key="r.id" :class="{ on: selected.has(r.id) }" @click="toggle(r)">
         <label class="cb"><input type="checkbox" :checked="selected.has(r.id)" @click.stop="toggle(r)" /><span></span></label>
-        <span class="emoji">{{ r.emoji }}</span>
+        <img class="emoji" :src="shopImage(r)" :alt="r.name" loading="lazy" />
         <div class="meta">
           <strong>{{ r.name }}</strong>
           <small>{{ r.cat }} · ⭐ {{ r.rating }} · {{ r.distance }}</small>
@@ -122,7 +123,7 @@ onUnmounted(() => clearTimeout(toastTimer))
 .item.on { border-color: #00b894; box-shadow: 0 6px 16px rgba(0,150,136,0.18); background: #f3fbfa; }
 .cb { position: relative; display: flex; }
 .cb input { width: 18px; height: 18px; accent-color: #00b894; cursor: pointer; }
-.emoji { font-size: 26px; }
+.emoji { width: 40px; height: 32px; object-fit: cover; border-radius: 9px; background: #f2f8f7; }
 .meta { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
 .meta strong { font-size: 14px; color: #0c3d39; }
 .meta small { font-size: 11px; color: #8aa3a0; }

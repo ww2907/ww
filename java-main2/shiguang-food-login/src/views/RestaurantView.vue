@@ -5,6 +5,7 @@ import { getRestaurantDetail } from '../api/restaurant.js'
 import { cart } from '../store/cart.js'
 import { toast } from '../composables/useToast.js'
 import { useShellNav } from '../composables/useShellNav.js'
+import { dishImage, shopImage } from '../utils/images.js'
 import AppHeader from '../components/layout/AppHeader.vue'
 import DishPopup from '../components/DishPopup.vue'
 
@@ -115,7 +116,7 @@ onMounted(async () => {
     <template v-else-if="store">
       <!-- 店铺信息 -->
       <section class="store" :class="{ closed: store.openStatus === 0 }">
-        <div class="store-emoji">{{ store.emoji }}</div>
+        <img class="store-emoji" :src="shopImage(store)" :alt="store.name" />
         <div class="store-info">
           <div class="store-name-row">
             <h1 class="store-name">{{ store.name }}</h1>
@@ -141,7 +142,7 @@ onMounted(async () => {
           <p class="store-desc">{{ store.desc }}</p>
         </div>
         <!-- 右侧大号装饰（宽屏时填补留白，与首页横幅的视觉重心一致） -->
-        <div class="store-watermark">{{ store.emoji }}</div>
+        <img class="store-watermark" :src="shopImage(store)" alt="" aria-hidden="true" />
       </section>
 
       <!-- 店内美食（点击查看菜品详情 / 加入购物车） -->
@@ -152,7 +153,7 @@ onMounted(async () => {
         </div>
         <ul class="menu">
           <li class="dish" v-for="d in store.menu" :key="d.id" @click="openDish(d)">
-            <div class="dish-emoji">{{ d.emoji }}</div>
+            <img class="dish-emoji" :src="dishImage(d)" :alt="d.name" loading="lazy" />
             <div class="dish-main">
               <div class="dish-name">{{ d.name }}</div>
               <div class="dish-desc">{{ d.desc }}</div>
@@ -210,7 +211,7 @@ onMounted(async () => {
           </div>
           <ul class="cp-list">
             <li class="cp-item" v-for="it in items" :key="it.dishKey">
-              <span class="cp-emoji">{{ it.emoji }}</span>
+              <img class="cp-emoji" :src="dishImage(it)" :alt="it.name" />
               <div class="cp-main">
                 <div class="cp-name">{{ it.name }}</div>
                 <div class="cp-spec" v-if="it.specText">{{ it.specText }}</div>
@@ -312,15 +313,16 @@ onMounted(async () => {
   position: absolute;
   right: 24px;
   bottom: -26px;
-  font-size: 140px;
-  line-height: 1;
-  opacity: 0.14;
+  width: 190px; height: 140px;
+  border-radius: 22px;
+  object-fit: cover;
+  opacity: 0.2;
   pointer-events: none;
   user-select: none;
 }
 .store-emoji {
-  width: 64px; height: 64px; flex: none; border-radius: 18px;
-  background: rgba(255,255,255,0.25); display: grid; place-items: center; font-size: 34px;
+  width: 76px; height: 64px; flex: none; border-radius: 18px;
+  object-fit: cover; background: #eef4f3;
 }
 .store-info { min-width: 0; flex: 1; max-width: 800px; }
 .store-name-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -362,9 +364,8 @@ onMounted(async () => {
 }
 .dish:hover { box-shadow: 0 10px 22px rgba(0, 150, 136, 0.16); transform: translateY(-1px); }
 .dish-emoji {
-  width: 48px; height: 48px; flex: none; border-radius: 13px; font-size: 26px;
-  background: linear-gradient(135deg, rgba(0,184,148,0.15), rgba(0,206,201,0.15));
-  display: grid; place-items: center;
+  width: 56px; height: 48px; flex: none; border-radius: 13px;
+  object-fit: cover; background: #eef4f3;
 }
 .dish-main { flex: 1; min-width: 0; }
 .dish-name { font-size: 15px; font-weight: 800; color: var(--ink); }
@@ -462,7 +463,7 @@ onMounted(async () => {
 .cp-list { list-style: none; max-height: 240px; overflow-y: auto; }
 .cp-item { display: flex; align-items: center; gap: 10px; padding: 10px 2px; }
 .cp-item + .cp-item { border-top: 1px dashed var(--line); }
-.cp-emoji { width: 38px; height: 38px; flex: none; border-radius: 11px; font-size: 20px; background: linear-gradient(135deg, rgba(0,184,148,0.15), rgba(0,206,201,0.15)); display: grid; place-items: center; }
+.cp-emoji { width: 44px; height: 38px; flex: none; border-radius: 11px; object-fit: cover; background: #eef4f3; }
 .cp-main { flex: 1; min-width: 0; }
 .cp-name { font-size: 13px; font-weight: 800; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cp-spec { font-size: 11px; color: var(--muted); margin-top: 2px; }

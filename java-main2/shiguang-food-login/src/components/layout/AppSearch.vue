@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
+import { suggestionImage } from '../../utils/images.js'
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -84,7 +85,7 @@ const showPanel = computed(() => {
             class="sg-item"
             @click="pick(s)"
           >
-            <span class="sg-emoji">{{ s.emoji || '🍽️' }}</span>
+            <img class="sg-emoji" :src="suggestionImage(s)" :alt="s.name" loading="lazy" />
             <span class="sg-text">
               <span class="sg-name">{{ s.name }}</span>
               <span class="sg-sub">{{ s.kind === 'restaurant' ? '店铺 · ' + s.sub : '菜品 · ' + s.sub }}</span>
@@ -179,9 +180,8 @@ const showPanel = computed(() => {
 }
 .sg-item:hover { background: rgba(0, 184, 148, 0.1); }
 .sg-emoji {
-  width: 38px; height: 38px; flex: none; border-radius: 11px; font-size: 20px;
-  background: linear-gradient(135deg, rgba(0,184,148,0.15), rgba(0,206,201,0.15));
-  display: grid; place-items: center;
+  width: 46px; height: 38px; flex: none; border-radius: 11px;
+  object-fit: cover; background: #eef4f3;
 }
 .sg-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .sg-name { font-size: 14px; font-weight: 800; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

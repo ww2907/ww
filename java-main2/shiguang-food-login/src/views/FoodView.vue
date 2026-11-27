@@ -4,6 +4,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { getFoodList, getCategoryTree, sortRestaurants } from '../api/food.js'
 import { getSearchSuggestions } from '../api/restaurant.js'
 import { useShellNav } from '../composables/useShellNav.js'
+import { shopImage } from '../utils/images.js'
 import { toast } from '../composables/useToast.js'
 import AppHeader from '../components/layout/AppHeader.vue'
 import AppNav from '../components/layout/AppNav.vue'
@@ -321,7 +322,7 @@ watch(
       <div v-else class="sh-grid">
         <article class="sh-tile is-click card" v-for="r in sorted" :key="r.id || r.name" :class="{ closed: r.openStatus === 0 }" @click="openDetail(r)">
           <div class="card-top">
-            <span class="card-emoji">{{ r.emoji }}</span>
+            <img class="card-emoji" :src="shopImage(r)" :alt="r.name" loading="lazy" />
             <span class="card-rating">⭐ {{ r.rating }}</span>
           </div>
           <div class="card-title-row">
@@ -429,9 +430,8 @@ watch(
 /* 卡片内部排版（外框尺寸由全局 .sh-tile 统一提供） */
 .card-top { display: flex; align-items: center; justify-content: space-between; }
 .card-emoji {
-  width: 46px; height: 46px; border-radius: 13px;
-  background: linear-gradient(135deg, rgba(0,184,148,0.15), rgba(0,206,201,0.15));
-  display: grid; place-items: center; font-size: 26px;
+  width: 58px; height: 46px; border-radius: 13px;
+  display: block; object-fit: cover; background: #eef4f3;
 }
 .card-rating { font-size: 13px; font-weight: 800; color: #f39c12; }
 /* 店名与分类同排，卡片高度与首页推荐卡保持一致 */

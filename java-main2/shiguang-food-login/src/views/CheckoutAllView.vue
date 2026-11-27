@@ -8,6 +8,7 @@ import { createOrder } from '../api/order.js'
 import { getRestaurantDetail } from '../api/restaurant.js'
 import { toast } from '../composables/useToast.js'
 import { useShellNav } from '../composables/useShellNav.js'
+import { dishImage } from '../utils/images.js'
 import AppHeader from '../components/layout/AppHeader.vue'
 import AddressManageModal from '../components/AddressManageModal.vue'
 import EmptyState from '../components/EmptyState.vue'
@@ -218,7 +219,7 @@ onMounted(() => {
         </div>
         <ul class="menu">
           <li class="dish" v-for="d in g.items" :key="d.dishKey">
-            <div class="dish-emoji">{{ d.emoji }}</div>
+            <img class="dish-emoji" :src="dishImage(d)" :alt="d.name" loading="lazy" />
             <div class="dish-main">
               <div class="dish-name">{{ d.name }}</div>
               <div class="dish-spec" v-if="d.specText">{{ d.specText }}</div>
@@ -295,7 +296,7 @@ onMounted(() => {
 .cart-warn { color: #b4620a; font-weight: 800; }
 .menu { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px,1fr)); gap: 12px; }
 .dish { display: flex; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
-.dish-emoji { width: 48px; height: 48px; flex: none; border-radius: 13px; font-size: 26px; background: linear-gradient(135deg,rgba(0,184,148,0.15),rgba(0,206,201,0.15)); display: grid; place-items: center; }
+.dish-emoji { width: 56px; height: 48px; flex: none; border-radius: 13px; object-fit: cover; background: #eef4f3; }
 .dish-main { flex: 1; min-width: 0; }
 .dish-name { font-size: 15px; font-weight: 800; color: var(--ink); }
 .dish-spec { font-size: 12px; color: var(--muted); margin-top: 3px; }
