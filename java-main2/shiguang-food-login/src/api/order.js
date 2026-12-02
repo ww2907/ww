@@ -1,3 +1,5 @@
+import { mockFallbackEnabled } from './authHeaders.js'
+
 // ============================================================
 // 食光 · 美食订单接口层（下单 + 我的订单）
 // ------------------------------------------------------------
@@ -12,7 +14,7 @@
 export const ORDER_USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
 
 // 后端未实现订单接口时，是否回退到本地模拟（保证前端可演示）
-export const ORDER_FALLBACK_MOCK = import.meta.env.VITE_ORDER_FALLBACK_MOCK !== 'false'
+export const ORDER_FALLBACK_MOCK = mockFallbackEnabled(import.meta.env.VITE_ORDER_FALLBACK_MOCK)
 
 // 后端基础地址，可用 .env 的 VITE_API_BASE 覆盖
 export const ORDER_API_BASE = import.meta.env.VITE_API_BASE || '/api'
@@ -97,12 +99,8 @@ function formatNow() {
 
 // ---------- 真实后端 ----------
 async function httpPost(path, data) {
-  const { default: axios } = await import('axios')
-  const http = axios.create({
-    baseURL: ORDER_API_BASE,
-    timeout: 10000,
-    headers: { 'Content-Type': 'application/json' }
-  })
+  const { createHttpClient } = await import('./httpClient.js')
+  const http = await createHttpClient(ORDER_API_BASE)
   const res = await http.post(path, data)
   // 约定：code === 0 为成功，否则抛出后端返回的 message
   if (res.data.code !== 0) {
@@ -112,12 +110,8 @@ async function httpPost(path, data) {
 }
 
 async function httpGet(path, params) {
-  const { default: axios } = await import('axios')
-  const http = axios.create({
-    baseURL: ORDER_API_BASE,
-    timeout: 10000,
-    headers: { 'Content-Type': 'application/json' }
-  })
+  const { createHttpClient } = await import('./httpClient.js')
+  const http = await createHttpClient(ORDER_API_BASE)
   const res = await http.get(path, { params })
   if (res.data.code !== 0) {
     throw new Error(res.data.message || '请求失败')

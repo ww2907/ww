@@ -1,5 +1,6 @@
 package com.fenglin.springboottest.controller;
 
+import com.fenglin.springboottest.common.AuthContext;
 import com.fenglin.springboottest.common.Result;
 import com.fenglin.springboottest.controller.dto.DirectOrderRequest;
 import com.fenglin.springboottest.controller.dto.OrderCreateRequest;
@@ -17,11 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 订单接口，统一挂在 /api/orders 下，与前端 src/api/order.js 的约定一致：
- *   POST /api/orders                创建订单（购物车结算）
- *   POST /api/orders/direct         立即下单（跳过购物车，后端核价）
- *   GET  /api/orders?account=&status= 按账号查询我的订单（status 可选：0待支付/1已支付/2已完成/3已取消）
- *   GET  /api/orders/stats?account=   个人中心统计：订单次数 + 常点食物
+ * 订单接口。所有身份取自服务端令牌，忽略客户端传入的 account。
  */
 @RestController
 @RequestMapping("/api/orders")
@@ -33,43 +30,33 @@ public class OrderController {
         this.orderService = orderService;
     }
 
-    /** 下单（购物车结算）：POST /api/orders */
     @PostMapping
     public Result<OrderVO> create(@RequestBody OrderCreateRequest req) {
-        return Result.success(orderService.createOrder(req));
+        return Result.success(orderService.createOrder(req, AuthContext.requireAccount()));
     }
 
-    /**
-     * 立即下单（跳过购物车）：POST /api/orders/direct
-     * 前端「立即下单」页直接提交本单菜品，服务端按 dish 表核价后落库。
-     */
     @PostMapping("/direct")
     public Result<OrderVO> createDirect(@RequestBody DirectOrderRequest req) {
-        return Result.success(orderService.createDirectOrder(req));
+        return Result.success(orderService.createDirectOrder(req, AuthContext.requireAccount()));
     }
 
-    /** 我的订单：GET /api/orders?account=&status= */
     @GetMapping
-    public Result<List<OrderVO>> list(@RequestParam String account,
-                                      @RequestParam(required = false) Integer status) {
-        return Result.success(orderService.listByAccount(account, status));
+    public Result<List<OrderVO>> list(@RequestParam(required = false) Integer status) {
+        return Result.success(orderService.listByAccount(AuthContext.requireAccount(), status));
     }
 
-    /** 个人中心统计：GET /api/orders/stats?account= */
     @GetMapping("/stats")
-    public Result<OrderStatsVO> stats(@RequestParam String account) {
-        return Result.success(orderService.getStats(account));
+    public Result<OrderStatsVO> stats() {
+        return Result.success(orderService.getStats(AuthContext.requireAccount()));
     }
 
-    /** 订单详情：GET /api/orders/{id} */
     @GetMapping("/{id}")
     public Result<OrderVO> detail(@PathVariable Long id) {
-        return Result.success(orderService.getById(id));
+        return Result.success(orderService.getById(id, AuthContext.requireAccount()));
     }
 
-    /** 订单操作（去支付 / 确认完成 / 取消）：POST /api/orders/{id}/status?status= */
     @PostMapping("/{id}/status")
     public Result<OrderVO> updateStatus(@PathVariable Long id, @RequestParam int status) {
-        return Result.success(orderService.updateStatus(id, status));
+        return Result.success(orderService.updateStatus(id, status, AuthContext.requireAccount()));
     }
 }

@@ -16,6 +16,9 @@ public class AuthRequest {
     /** 找回密码：新密码 */
     private String newPassword;
 
+    /** 修改密码：原密码（必须校验，防止账号接管） */
+    private String oldPassword;
+
     /** 图片验证码 ID（由 POST /api/auth/captcha 返回） */
     private String captchaId;
 

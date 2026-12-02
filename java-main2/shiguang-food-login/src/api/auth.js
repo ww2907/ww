@@ -1,3 +1,5 @@
+import { mockFallbackEnabled } from './authHeaders.js'
+
 // ============================================================
 // 食光 · 鉴权接口层
 // ------------------------------------------------------------
@@ -10,7 +12,7 @@
 // ============================================================
 
 // 是否使用本地模拟：除非显式设置 VITE_USE_MOCK=false，否则默认 true
-export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
+export const USE_MOCK = mockFallbackEnabled(import.meta.env.VITE_USE_MOCK)
 
 // 后端基础地址，可用 .env 的 VITE_API_BASE 覆盖
 export const API_BASE = import.meta.env.VITE_API_BASE || '/api'
@@ -49,12 +51,8 @@ function validCaptcha(v) {
 
 // ---------- 真实后端 ----------
 async function httpPost(path, data) {
-  const { default: axios } = await import('axios')
-  const http = axios.create({
-    baseURL: API_BASE,
-    timeout: 10000,
-    headers: { 'Content-Type': 'application/json' }
-  })
+  const { createHttpClient } = await import('./httpClient.js')
+  const http = await createHttpClient(API_BASE)
   const res = await http.post(path, data)
   // 约定：code === 0 为成功，否则抛出后端返回的 message
   if (res.data.code !== 0) {
@@ -64,8 +62,8 @@ async function httpPost(path, data) {
 }
 
 // ---------- 本地模拟（无需后端即可演示）----------
-// 模拟用户表：用户名 -> 密码
-const mockUsers = new Map([['demo', '123456']])
+// 模拟用户表：不预置任何固定口令，避免弱口令进入源码
+const mockUsers = new Map()
 // 最近一次生成的模拟验证码
 let mockCaptcha = null
 
@@ -134,18 +132,19 @@ export async function register({ account, password, nickname, captchaId, captcha
   return httpPost(ENDPOINTS.register, { account, password, nickname, captchaId, captchaCode })
 }
 
-/** 找回密码（直接重置） */
-export async function forgotPassword({ account, newPassword, captchaId, captchaCode }) {
+/** 修改密码：必须校验原密码，防止仅凭账号直接重置 */
+export async function forgotPassword({ account, oldPassword, newPassword, captchaId, captchaCode }) {
   if (USE_MOCK) {
     await delay(800)
     if (!validAccount(account)) throw new Error('用户名需为3-20位字母、数字或下划线')
     mockValidate(captchaCode)
     if (!mockUsers.has(account)) throw new Error('该账号不存在')
+    if (mockUsers.get(account) !== oldPassword) throw new Error('原密码不正确')
     if (!validPassword(newPassword)) throw new Error(`密码长度需为 ${PW_MIN}-${PW_MAX} 位`)
     mockUsers.set(account, newPassword)
     return { success: true, account }
   }
-  return httpPost(ENDPOINTS.forgot, { account, newPassword, captchaId, captchaCode })
+  return httpPost(ENDPOINTS.forgot, { account, oldPassword, newPassword, captchaId, captchaCode })
 }
 
 export { validAccount, validPassword, validCaptcha }

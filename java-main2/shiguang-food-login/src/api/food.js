@@ -1,3 +1,5 @@
+import { mockFallbackEnabled } from './authHeaders.js'
+
 // ============================================================
 // 食光 · 美食数据接口层（餐厅列表 / 搜索 / 分类）
 // ------------------------------------------------------------
@@ -14,7 +16,7 @@ export const FOOD_USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
 
 // 后端未实现餐厅接口时，是否回退到本地模拟数据（保证前端页面始终有内容）
 // 设为 false 则严格走真实后端，接口缺失会直接报错（便于联调阶段暴露问题）
-export const FOOD_FALLBACK_MOCK = import.meta.env.VITE_FOOD_FALLBACK_MOCK !== 'false'
+export const FOOD_FALLBACK_MOCK = mockFallbackEnabled(import.meta.env.VITE_FOOD_FALLBACK_MOCK)
 
 // 后端基础地址，可用 .env 的 VITE_API_BASE 覆盖
 export const FOOD_API_BASE = import.meta.env.VITE_API_BASE || '/api'
@@ -286,12 +288,8 @@ export function sortRestaurants(list, sort = 'default', order = 'asc') {
 
 // ---------- 真实后端 ----------
 async function httpGet(path, params) {
-  const { default: axios } = await import('axios')
-  const http = axios.create({
-    baseURL: FOOD_API_BASE,
-    timeout: 10000,
-    headers: { 'Content-Type': 'application/json' }
-  })
+  const { createHttpClient } = await import('./httpClient.js')
+  const http = await createHttpClient(FOOD_API_BASE)
   const res = await http.get(path, { params })
   // 约定：code === 0 为成功，否则抛出后端返回的 message
   if (res.data.code !== 0) {

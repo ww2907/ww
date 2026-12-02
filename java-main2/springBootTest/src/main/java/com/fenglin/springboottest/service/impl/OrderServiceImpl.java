@@ -70,7 +70,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public OrderVO createOrder(OrderCreateRequest req) {
+    public OrderVO createOrder(OrderCreateRequest req, String account) {
         if (req == null || req.getRestaurantId() == null) {
             throw new BusinessException("缺少店铺信息，无法下单");
         }
@@ -83,43 +83,46 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             throw new BusinessException("购物车为空，无法下单");
         }
 
-        // 解析下单用户（按账号匹配，匹配不到则仅保留账号文本）
-        Long userId = null;
-        String account = req.getAccount();
-        if (account != null && !account.trim().isEmpty()) {
-            account = account.trim();
-            User u = userMapper.selectOne(new QueryWrapper<User>().eq("account", account));
-            if (u != null) {
-                userId = u.getId();
-            }
-        } else {
-            account = "";
+        // 身份只认服务端登录态；前端传来的 account/price 全部忽略
+        String acc = account == null ? "" : account.trim();
+        if (acc.isEmpty()) {
+            throw new BusinessException(401, "请先登录");
         }
+        Long userId = resolveUserId(acc);
 
-        // 过滤无效项（数量 <= 0 的直接丢弃）
+        // 服务端按 dish 表核价，禁止 0 元 / 负数 / 篡改价格下单
         List<OrderItemDTO> validItems = new ArrayList<>();
         for (OrderItemDTO it : items) {
-            int qty = (it.getQty() == null) ? 0 : it.getQty();
-            if (qty <= 0) {
-                continue;
+            if (it == null || it.getDishId() == null) {
+                throw new BusinessException("菜品信息缺失，请重新加入购物车");
             }
-            validItems.add(it);
+            int qty = (it.getQty() == null) ? 0 : it.getQty();
+            if (qty <= 0 || qty > 99) {
+                throw new BusinessException("菜品数量需在 1-99 之间");
+            }
+            Dish dish = dishMapper.selectById(it.getDishId());
+            if (dish == null || !Objects.equals(dish.getRestaurantId(), restaurant.getId())) {
+                throw new BusinessException("菜品信息已变更，请重新选择");
+            }
+            OrderItemDTO oi = new OrderItemDTO();
+            oi.setDishId(dish.getId());
+            oi.setName(dish.getName());
+            oi.setPrice(dish.getPrice() == null ? BigDecimal.ZERO : dish.getPrice());
+            oi.setQty(qty);
+            validItems.add(oi);
         }
         if (validItems.isEmpty()) {
             throw new BusinessException("购物车为空，无法下单");
         }
 
-        // 收货地址：没地址就不允许下单（"请先填写收货地址"）
-        // 优先用前端传来的 addressId，其次取该账号的默认地址，最后退到最早一条；
-        // 都拿不到说明这个账号还没维护过地址 → 直接拦下。
-        UserAddress address = resolveAddress(req.getAddressId(), account);
+        UserAddress address = resolveAddress(req.getAddressId(), acc);
 
-        return saveOrder(userId, account, restaurant, req.getRestaurantName(), validItems, address);
+        return saveOrder(userId, acc, restaurant, req.getRestaurantName(), validItems, address);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public OrderVO createDirectOrder(DirectOrderRequest req) {
+    public OrderVO createDirectOrder(DirectOrderRequest req, String account) {
         if (req == null || req.getRestaurantId() == null) {
             throw new BusinessException("缺少店铺信息，无法下单");
         }
@@ -135,18 +138,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             throw new BusinessException("请先选择菜品，再下单");
         }
 
-        // 解析下单用户（与购物车下单口径一致）
-        Long userId = null;
-        String account = req.getAccount();
-        if (account != null && !account.trim().isEmpty()) {
-            account = account.trim();
-            User u = userMapper.selectOne(new QueryWrapper<User>().eq("account", account));
-            if (u != null) {
-                userId = u.getId();
-            }
-        } else {
-            account = "";
+        // 身份只认服务端登录态
+        String acc = account == null ? "" : account.trim();
+        if (acc.isEmpty()) {
+            throw new BusinessException(401, "请先登录");
         }
+        Long userId = resolveUserId(acc);
 
         // 核价：单价 = 菜品基础价 + 规格加价（规格按 dish.specs JSON 里匹配到的选项累加）
         List<OrderItemDTO> validItems = new ArrayList<>();
@@ -155,8 +152,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                 continue;
             }
             int qty = (it.getQty() == null) ? 0 : it.getQty();
-            if (qty <= 0) {
-                continue;
+            if (qty <= 0 || qty > 99) {
+                throw new BusinessException("菜品数量需在 1-99 之间");
             }
             Dish dish = dishMapper.selectById(it.getDishId());
             if (dish == null) {
@@ -181,9 +178,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             throw new BusinessException("请先选择菜品，再下单");
         }
 
-        UserAddress address = resolveAddress(req.getAddressId(), account);
+        UserAddress address = resolveAddress(req.getAddressId(), acc);
 
-        return saveOrder(userId, account, restaurant, req.getRestaurantName(), validItems, address);
+        return saveOrder(userId, acc, restaurant, req.getRestaurantName(), validItems, address);
     }
 
     /**
@@ -389,14 +386,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     }
 
     @Override
-    public OrderVO getById(Long id) {
-        if (id == null) {
-            throw new BusinessException(404, "订单不存在");
-        }
-        Order order = baseMapper.selectById(id);
-        if (order == null) {
-            throw new BusinessException(404, "订单不存在");
-        }
+    public OrderVO getById(Long id, String account) {
+        Order order = requireOwnedOrder(id, account);
         List<OrderItem> its = orderItemMapper.selectList(
                 new QueryWrapper<OrderItem>().eq("order_id", order.getId()));
         List<OrderItemVO> itemVos = new ArrayList<>();
@@ -413,17 +404,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     }
 
     @Override
-    public OrderVO updateStatus(Long id, Integer status) {
-        if (id == null) {
-            throw new BusinessException("缺少订单信息");
-        }
+    public OrderVO updateStatus(Long id, Integer status, String account) {
         if (status == null || status < 1 || status > 3) {
             throw new BusinessException("非法的订单状态");
         }
-        Order order = baseMapper.selectById(id);
-        if (order == null) {
-            throw new BusinessException(404, "订单不存在");
-        }
+        Order order = requireOwnedOrder(id, account);
         Integer cur = order.getStatus();
         // 终态不可变
         if (cur == 2) throw new BusinessException("订单已完成，无法再变更");
@@ -461,6 +446,26 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      *   3. 该账号最早创建的一条地址
      * 三条都落空 → 抛业务异常，前端据此提示「请先填写收货地址」。
      */
+    private Long resolveUserId(String account) {
+        User u = userMapper.selectOne(new QueryWrapper<User>().eq("account", account));
+        return u == null ? null : u.getId();
+    }
+
+    private Order requireOwnedOrder(Long id, String account) {
+        if (id == null) {
+            throw new BusinessException(404, "订单不存在");
+        }
+        String acc = account == null ? "" : account.trim();
+        if (acc.isEmpty()) {
+            throw new BusinessException(401, "请先登录");
+        }
+        Order order = baseMapper.selectById(id);
+        if (order == null || !acc.equals(order.getAccount())) {
+            throw new BusinessException(404, "订单不存在");
+        }
+        return order;
+    }
+
     private UserAddress resolveAddress(Long addressId, String account) {
         UserAddress addr = null;
         if (addressId != null) {

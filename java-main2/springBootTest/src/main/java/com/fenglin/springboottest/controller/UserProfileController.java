@@ -1,5 +1,6 @@
 package com.fenglin.springboottest.controller;
 
+import com.fenglin.springboottest.common.AuthContext;
 import com.fenglin.springboottest.common.Result;
 import com.fenglin.springboottest.controller.dto.UserAddressRequest;
 import com.fenglin.springboottest.controller.dto.UserProfileUpdateRequest;
@@ -13,20 +14,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
 /**
- * 个人资料 + 收货地址接口，统一挂在 /api/users 下，与前端 src/api/profile.js 约定一致：
- *   GET    /api/users/profile?account=              查询资料
- *   PUT    /api/users/profile                       更新资料（头像/昵称/性别/手机/签名）
- *   GET    /api/users/addresses?account=            地址列表
- *   POST   /api/users/addresses                     新增地址
- *   PUT    /api/users/addresses/{id}                编辑地址
- *   DELETE /api/users/addresses/{id}?account=       删除地址
- *   POST   /api/users/addresses/{id}/default?account=  设为默认
+ * 个人资料 + 收货地址接口。身份取自服务端令牌，忽略请求里的 account。
  */
 @RestController
 @RequestMapping("/api/users")
@@ -39,40 +32,38 @@ public class UserProfileController {
     }
 
     @GetMapping("/profile")
-    public Result<UserProfileVO> getProfile(@RequestParam String account) {
-        return Result.success(userProfileService.getProfile(account));
+    public Result<UserProfileVO> getProfile() {
+        return Result.success(userProfileService.getProfile(AuthContext.requireAccount()));
     }
 
     @PutMapping("/profile")
     public Result<UserProfileVO> updateProfile(@RequestBody UserProfileUpdateRequest req) {
-        return Result.success(userProfileService.updateProfile(req));
+        return Result.success(userProfileService.updateProfile(req, AuthContext.requireAccount()));
     }
 
     @GetMapping("/addresses")
-    public Result<List<UserAddressVO>> listAddresses(@RequestParam String account) {
-        return Result.success(userProfileService.listAddresses(account));
+    public Result<List<UserAddressVO>> listAddresses() {
+        return Result.success(userProfileService.listAddresses(AuthContext.requireAccount()));
     }
 
     @PostMapping("/addresses")
     public Result<UserAddressVO> addAddress(@RequestBody UserAddressRequest req) {
-        return Result.success(userProfileService.addAddress(req));
+        return Result.success(userProfileService.addAddress(req, AuthContext.requireAccount()));
     }
 
     @PutMapping("/addresses/{id}")
     public Result<UserAddressVO> updateAddress(@PathVariable Long id, @RequestBody UserAddressRequest req) {
-        return Result.success(userProfileService.updateAddress(id, req));
+        return Result.success(userProfileService.updateAddress(id, req, AuthContext.requireAccount()));
     }
 
     @DeleteMapping("/addresses/{id}")
-    public Result<Void> removeAddress(@PathVariable Long id,
-                                     @RequestParam(required = false) String account) {
-        userProfileService.removeAddress(id, account);
+    public Result<Void> removeAddress(@PathVariable Long id) {
+        userProfileService.removeAddress(id, AuthContext.requireAccount());
         return Result.success();
     }
 
     @PostMapping("/addresses/{id}/default")
-    public Result<UserAddressVO> setDefault(@PathVariable Long id,
-                                            @RequestParam(required = false) String account) {
-        return Result.success(userProfileService.setDefault(id, account));
+    public Result<UserAddressVO> setDefault(@PathVariable Long id) {
+        return Result.success(userProfileService.setDefault(id, AuthContext.requireAccount()));
     }
 }

@@ -1,20 +1,20 @@
 package com.fenglin.springboottest.controller;
 
+import com.fenglin.springboottest.common.AuthContext;
+import com.fenglin.springboottest.common.BusinessException;
+import com.fenglin.springboottest.common.RateLimiter;
 import com.fenglin.springboottest.common.Result;
 import com.fenglin.springboottest.controller.dto.AuthRequest;
 import com.fenglin.springboottest.service.AuthService;
 import com.fenglin.springboottest.service.CaptchaService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 鉴权接口，统一挂在 /api/auth 下，与前端 src/api/auth.js 的 ENDPOINTS 约定一致。
- * 登录 / 注册 / 找回密码均使用图片验证码：
- *   1) POST /api/auth/captcha  获取 { captchaId, image(base64 data URL) }；
- *   2) 提交业务请求时携带 captchaId + captchaCode，后端一次性消费校验。
+ * 鉴权接口，统一挂在 /api/auth 下。
+ * 登录/注册/修改密码均使用一次性图片验证码；修改密码额外校验原密码。
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -22,16 +22,20 @@ public class AuthController {
 
     private final AuthService authService;
     private final CaptchaService captchaService;
+    private final RateLimiter rateLimiter;
 
-    @Autowired
-    public AuthController(AuthService authService, CaptchaService captchaService) {
+    public AuthController(AuthService authService, CaptchaService captchaService, RateLimiter rateLimiter) {
         this.authService = authService;
         this.captchaService = captchaService;
+        this.rateLimiter = rateLimiter;
     }
 
     /** 获取图片验证码：POST /api/auth/captcha */
     @PostMapping("/captcha")
     public Result<?> captcha() {
+        if (!rateLimiter.tryAcquire("captcha:" + AuthContext.clientIp(), 30, 10 * 60 * 1000L)) {
+            throw new BusinessException(429, "验证码请求过于频繁，请稍后再试");
+        }
         return Result.success(captchaService.generate());
     }
 
@@ -51,11 +55,14 @@ public class AuthController {
                 req.getCaptchaId(), req.getCaptchaCode()));
     }
 
-    /** 找回密码（校验图片验证码后直接重置）：POST /api/auth/forgot */
+    /**
+     * 修改密码：POST /api/auth/forgot
+     * 兼容前端既有接口名，但语义改为「校验原密码后修改密码」。
+     */
     @PostMapping("/forgot")
     public Result<?> forgot(@RequestBody AuthRequest req) {
-        return Result.success(authService.resetPassword(
-                req.getAccount(), req.getNewPassword(),
+        return Result.success(authService.changePassword(
+                req.getAccount(), req.getOldPassword(), req.getNewPassword(),
                 req.getCaptchaId(), req.getCaptchaCode()));
     }
 }

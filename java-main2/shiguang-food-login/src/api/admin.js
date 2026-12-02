@@ -1,3 +1,5 @@
+import { mockFallbackEnabled } from './authHeaders.js'
+
 // ============================================================
 // 后台管理系统 - 接口层
 // ------------------------------------------------------------
@@ -11,7 +13,7 @@ import { MOCK_RESTAURANTS, enrichRestaurant } from './food.js'
 
 // 后台是否使用本地模拟：由独立的 VITE_ADMIN_USE_MOCK 控制，
 // 这样可在「用户登录仍走 mock」的前提下，单独把后台管理切到真实后端。
-export const ADMIN_USE_MOCK = import.meta.env.VITE_ADMIN_USE_MOCK !== 'false'
+export const ADMIN_USE_MOCK = mockFallbackEnabled(import.meta.env.VITE_ADMIN_USE_MOCK)
 export const ADMIN_API_BASE = import.meta.env.VITE_API_BASE || '/api'
 
 export const ADMIN_ENDPOINTS = {
@@ -30,20 +32,16 @@ export const ADMIN_ENDPOINTS = {
   chat: '/admin/chat'
 }
 
-// 后台管理员（mock）：只有白名单账号 www / 密码 admin123（与后端播种一致）
-const mockAdmins = new Map([[ADMIN_PRIMARY_ACCOUNT, 'admin123']])
+// 后台 mock 不预置固定口令；真实登录由服务端校验
+const mockAdmins = new Map()
 
 function delay(ms) { return new Promise((r) => setTimeout(r, ms)) }
 function clone(v) { return JSON.parse(JSON.stringify(v)) }
 
 // 真实后端请求
 async function httpReq(method, path, payload, params) {
-  const { default: axios } = await import('axios')
-  const http = axios.create({
-    baseURL: ADMIN_API_BASE,
-    timeout: 10000,
-    headers: { 'Content-Type': 'application/json' }
-  })
+  const { createHttpClient } = await import('./httpClient.js')
+  const http = await createHttpClient(ADMIN_API_BASE, true)
   let res
   try {
     res = await http.request({ method, url: path, data: payload, params })

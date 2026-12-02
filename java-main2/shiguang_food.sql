@@ -11,7 +11,7 @@
  Target Server Version : 80039 (8.0.39)
  File Encoding         : 65001
 
- Date: 23/11/2026 11:46:53
+ Date: 02/12/2026 09:57:59
 */
 
 SET NAMES utf8mb4;
@@ -799,7 +799,7 @@ CREATE TABLE `chat_conversation`  (
   INDEX `idx_account`(`account` ASC) USING BTREE,
   INDEX `idx_rest`(`restaurant_id` ASC) USING BTREE,
   INDEX `idx_last`(`last_message_at` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 9 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '订单聊天会话（用户↔商家，一单一会话）' ROW_FORMAT = DYNAMIC;
+) ENGINE = InnoDB AUTO_INCREMENT = 10 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '订单聊天会话（用户↔商家，一单一会话）' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of chat_conversation
@@ -809,6 +809,7 @@ INSERT INTO `chat_conversation` VALUES (2, 60, '17951625768741097', 'www', 1, '�
 INSERT INTO `chat_conversation` VALUES (6, 59, '17951611455275368', 'www', 12, '煮意面馆', '美食家', '亲亲，正常是不可能有老鼠的', '2026-11-23 10:35:34', 1, 0, '2026-11-23 10:34:41', '2026-11-23 10:34:40');
 INSERT INTO `chat_conversation` VALUES (7, 66, '17954048207382294', 'demo', 1, '巷子口牛肉面', '演示用户', '接口自测：马上就好～', '2026-11-23 11:33:41', 0, 0, '2026-11-23 11:33:41', '2026-11-23 11:33:41');
 INSERT INTO `chat_conversation` VALUES (8, 70, '17954048902659705', 'demo', 1, '巷子口牛肉面', '演示用户', '接口自测：马上就好～', '2026-11-23 11:34:51', 0, 0, '2026-11-23 11:34:51', '2026-11-23 11:34:50');
+INSERT INTO `chat_conversation` VALUES (9, 65, '17954015450851483', 'www', 3, '糖潮甜品铺', '美食家', '您好，消息已收到，我先帮您核实一下，稍后在这里回复您。', '2026-12-02 09:40:15', 0, 0, '2026-12-02 09:39:59', '2026-12-02 09:39:58');
 
 -- ----------------------------
 -- Table structure for chat_message
@@ -823,7 +824,7 @@ CREATE TABLE `chat_message`  (
   `created_at` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发送时间',
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_conv`(`conversation_id` ASC, `id` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 21 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '订单聊天消息' ROW_FORMAT = DYNAMIC;
+) ENGINE = InnoDB AUTO_INCREMENT = 28 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '订单聊天消息' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of chat_message
@@ -841,6 +842,13 @@ INSERT INTO `chat_message` VALUES (17, 7, 'merchant', '巷子口牛肉面', '接
 INSERT INTO `chat_message` VALUES (18, 8, 'merchant', '巷子口牛肉面', '您好，我是「巷子口牛肉面」的店家，关于订单 17954048902659705 有什么可以帮您？', '2026-11-23 11:34:51');
 INSERT INTO `chat_message` VALUES (19, 8, 'user', '演示用户', '接口自测：请问多久出餐？', '2026-11-23 11:34:51');
 INSERT INTO `chat_message` VALUES (20, 8, 'merchant', '巷子口牛肉面', '接口自测：马上就好～', '2026-11-23 11:34:51');
+INSERT INTO `chat_message` VALUES (21, 9, 'merchant', '糖潮甜品铺', '您好，我是「糖潮甜品铺」的店家，关于订单 17954015450851483 有什么可以帮您？', '2026-12-02 09:39:59');
+INSERT INTO `chat_message` VALUES (22, 9, 'user', '美食家', '我的订单到哪了？', '2026-12-02 09:40:01');
+INSERT INTO `chat_message` VALUES (23, 9, 'merchant', '糖潮甜品铺', '您好，消息已收到，我先帮您核实一下，稍后在这里回复您。', '2026-12-02 09:40:02');
+INSERT INTO `chat_message` VALUES (24, 9, 'user', '美食家', '麻烦少放辣，谢谢～', '2026-12-02 09:40:12');
+INSERT INTO `chat_message` VALUES (25, 9, 'merchant', '糖潮甜品铺', '不客气，有其他需要随时找我～', '2026-12-02 09:40:13');
+INSERT INTO `chat_message` VALUES (26, 9, 'user', '美食家', '可以帮我加一双筷子吗？', '2026-12-02 09:40:14');
+INSERT INTO `chat_message` VALUES (27, 9, 'merchant', '糖潮甜品铺', '您好，消息已收到，我先帮您核实一下，稍后在这里回复您。', '2026-12-02 09:40:15');
 
 -- ----------------------------
 -- Table structure for dish

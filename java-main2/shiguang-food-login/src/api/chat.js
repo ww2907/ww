@@ -13,12 +13,8 @@ export const CHAT_ENDPOINTS = {
 }
 
 async function httpReq(method, path, payload, params) {
-  const { default: axios } = await import('axios')
-  const http = axios.create({
-    baseURL: CHAT_API_BASE,
-    timeout: 10000,
-    headers: { 'Content-Type': 'application/json' }
-  })
+  const { createHttpClient } = await import('./httpClient.js')
+  const http = await createHttpClient(CHAT_API_BASE)
   const res = await http.request({ method, url: path, data: payload, params })
   if (res.data.code !== 0) {
     throw new Error(res.data.message || '聊天请求失败')

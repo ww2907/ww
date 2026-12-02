@@ -7,6 +7,7 @@ const router = useRouter()
 
 const account = ref('')
 const captchaCode = ref('')
+const oldPassword = ref('')
 const newPassword = ref('')
 const loading = ref(false)
 
@@ -60,7 +61,9 @@ async function onSubmit() {
     errCaptchaMsg.value = `请输入 ${CAPTCHA_LEN} 位验证码`
     ok = false
   } else errCaptcha.value = false
-  if (!validPassword(newPassword.value)) { errPw.value = true; ok = false } else errPw.value = false
+  if (!validPassword(oldPassword.value) || !validPassword(newPassword.value)) {
+    errPw.value = true; ok = false
+  } else errPw.value = false
 
   if (!ok) return
 
@@ -68,6 +71,7 @@ async function onSubmit() {
   try {
     await forgotPassword({
       account: account.value.trim(),
+      oldPassword: oldPassword.value,
       newPassword: newPassword.value,
       captchaId: captchaId.value,
       captchaCode: captchaCode.value.trim()
@@ -90,7 +94,7 @@ onUnmounted(() => clearTimeout(toastTimer))
   <form class="auth-card" @submit.prevent="onSubmit" novalidate>
     <div class="top">
       <h2>找回<span>密码</span> 🔑</h2>
-      <p>输入注册用户名并完成验证，即可重置密码</p>
+      <p>验证原密码与图片验证码后即可修改密码</p>
     </div>
 
     <div class="field">
@@ -120,6 +124,14 @@ onUnmounted(() => clearTimeout(toastTimer))
         </button>
       </div>
       <div class="err" v-show="errCaptcha">{{ errCaptchaMsg }}</div>
+    </div>
+
+    <div class="field">
+      <label for="f-old-pw">原密码</label>
+      <div class="input">
+        <span class="icon">🔐</span>
+        <input type="password" id="f-old-pw" v-model="oldPassword" :maxlength="PW_MAX" placeholder="请输入当前密码" autocomplete="current-password" />
+      </div>
     </div>
 
     <div class="field">

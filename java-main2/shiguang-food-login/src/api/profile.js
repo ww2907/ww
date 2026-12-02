@@ -1,3 +1,5 @@
+import { mockFallbackEnabled } from './authHeaders.js'
+
 // ============================================================
 // 食光 · 个人资料 / 收货地址接口层
 // ------------------------------------------------------------
@@ -13,7 +15,7 @@
 export const PROFILE_USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
 
 // 后端未实现资料接口时，是否回退到本地存储
-export const PROFILE_FALLBACK_MOCK = import.meta.env.VITE_PROFILE_FALLBACK_MOCK !== 'false'
+export const PROFILE_FALLBACK_MOCK = mockFallbackEnabled(import.meta.env.VITE_PROFILE_FALLBACK_MOCK)
 
 // 后端基础地址，可用 .env 的 VITE_API_BASE 覆盖
 export const PROFILE_API_BASE = import.meta.env.VITE_API_BASE || '/api'
@@ -30,12 +32,8 @@ function delay(ms) {
 
 // ---------- 真实后端 ----------
 async function createHttp() {
-  const { default: axios } = await import('axios')
-  return axios.create({
-    baseURL: PROFILE_API_BASE,
-    timeout: 10000,
-    headers: { 'Content-Type': 'application/json' }
-  })
+  const { createHttpClient } = await import('./httpClient.js')
+  return createHttpClient(PROFILE_API_BASE)
 }
 
 async function request(method, path, { data, params } = {}) {

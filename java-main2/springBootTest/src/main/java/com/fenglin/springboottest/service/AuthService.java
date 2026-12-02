@@ -16,16 +16,16 @@ public interface AuthService {
                                  String captchaId, String captchaCode);
 
     /**
-     * 登录：校验图片验证码后校验账号密码。
+     * 登录：校验图片验证码后校验账号密码，签发服务端令牌。
      * 返回 { token, account, nickname }
      */
     Map<String, Object> login(String account, String password,
                               String captchaId, String captchaCode);
 
     /**
-     * 找回密码：校验图片验证码后直接重置新密码。
+     * 修改密码：必须校验旧密码 + 图片验证码，防止仅凭账号直接重置他人密码。
      * 返回 { success: true, account }
      */
-    Map<String, Object> resetPassword(String account, String newPassword,
-                                      String captchaId, String captchaCode);
+    Map<String, Object> changePassword(String account, String oldPassword, String newPassword,
+                                       String captchaId, String captchaCode);
 }

@@ -1,3 +1,5 @@
+import { mockFallbackEnabled } from './authHeaders.js'
+
 // ============================================================
 // 食光 · 美食店铺详情接口层（店内菜单 + 用户评价）
 // ------------------------------------------------------------
@@ -11,7 +13,7 @@
 import { MOCK_RESTAURANTS, enrichRestaurant } from './food.js'
 
 export const RESTAURANT_USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
-export const RESTAURANT_FALLBACK_MOCK = import.meta.env.VITE_RESTAURANT_FALLBACK_MOCK !== 'false'
+export const RESTAURANT_FALLBACK_MOCK = mockFallbackEnabled(import.meta.env.VITE_RESTAURANT_FALLBACK_MOCK)
 export const RESTAURANT_API_BASE = import.meta.env.VITE_API_BASE || '/api'
 export const RESTAURANT_ENDPOINTS = {
   // GET /api/restaurants/:id  -> { ..., menu:[...], reviews:[...] }
@@ -1163,12 +1165,8 @@ export async function getSearchSuggestions(keyword, limit = 8) {
 
 // ---------- 真实后端（GET /api/restaurants/:id）----------
 async function httpGet(path) {
-  const { default: axios } = await import('axios')
-  const http = axios.create({
-    baseURL: RESTAURANT_API_BASE,
-    timeout: 10000,
-    headers: { 'Content-Type': 'application/json' }
-  })
+  const { createHttpClient } = await import('./httpClient.js')
+  const http = await createHttpClient(RESTAURANT_API_BASE)
   const res = await http.get(path)
   if (res.data.code !== 0) {
     throw new Error(res.data.message || '请求失败')

@@ -1,7 +1,10 @@
 package com.fenglin.springboottest.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.fenglin.springboottest.common.AuthContext;
 import com.fenglin.springboottest.common.BusinessException;
+import com.fenglin.springboottest.common.RateLimiter;
+import com.fenglin.springboottest.common.TokenService;
 import com.fenglin.springboottest.entity.*;
 import com.fenglin.springboottest.mapper.*;
 import com.fenglin.springboottest.vo.AdminDishVO;
@@ -9,6 +12,7 @@ import com.fenglin.springboottest.vo.UserAddressVO;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -46,6 +50,10 @@ public class AdminService implements CommandLineRunner {
     private final UserProfileService profileService;
     /** 起送价调整流水（restaurant_min_order_log） */
     private final RestaurantMinOrderLogMapper minOrderLogMapper;
+    private final TokenService tokenService;
+    private final RateLimiter rateLimiter;
+    private final List<String> adminAllowedAccounts;
+    private final String initAdminPassword;
 
     @Autowired
     public AdminService(AdminConfigMapper configMapper,
@@ -53,7 +61,10 @@ public class AdminService implements CommandLineRunner {
                         AdminAccountMapper accountMapper,
                         OrderMapper bizOrderMapper, OrderItemMapper orderItemMapper, UserMapper regUserMapper,
                         UserAddressMapper addressMapper, UserProfileService profileService,
-                        RestaurantMinOrderLogMapper minOrderLogMapper) {
+                        RestaurantMinOrderLogMapper minOrderLogMapper,
+                        TokenService tokenService, RateLimiter rateLimiter,
+                        @Value("${admin.allowed-accounts:www}") String allowedAccounts,
+                        @Value("${admin.init-password:}") String initAdminPassword) {
         this.configMapper = configMapper;
         this.dishMapper = dishMapper;
         this.bizCategoryMapper = bizCategoryMapper;
@@ -65,6 +76,11 @@ public class AdminService implements CommandLineRunner {
         this.addressMapper = addressMapper;
         this.profileService = profileService;
         this.minOrderLogMapper = minOrderLogMapper;
+        this.tokenService = tokenService;
+        this.rateLimiter = rateLimiter;
+        this.adminAllowedAccounts = Arrays.stream(allowedAccounts.split(","))
+                .map(String::trim).filter(s -> !s.isEmpty()).map(String::toLowerCase).toList();
+        this.initAdminPassword = initAdminPassword == null ? "" : initAdminPassword.trim();
     }
 
     private static final String DEFAULT_PLACEHOLDER = "搜美食、搜好店，回车进入美食页…";
@@ -74,14 +90,12 @@ public class AdminService implements CommandLineRunner {
 
     // ============ 登录（仅登录，无注册）============
     /**
-     * 后台准入白名单：只有这些账号能登录后台管理系统。
-     * 与前端 src/store/admin.js 的 ADMIN_ALLOWED_ACCOUNTS 保持一致，
-     * 需要放开给更多账号时两边同步添加（统一按小写比较）。
+     * 后台准入白名单由 admin.allowed-accounts 配置注入，不再硬编码在源码里。
+     * 前端同名常量仅用于展示层体验，真正准入由服务端令牌角色决定。
      */
-    public static final List<String> ADMIN_ALLOWED_ACCOUNTS = List.of("www");
-
-    /** 后台账号表里实际使用的账号（白名单第一位，用于启动播种） */
-    private static final String ADMIN_ACCOUNT = ADMIN_ALLOWED_ACCOUNTS.get(0);
+    private String adminAccount() {
+        return adminAllowedAccounts.isEmpty() ? "" : adminAllowedAccounts.get(0);
+    }
 
     /** 历史遗留的后台账号，启动时清理，避免绕过白名单 */
     private static final String LEGACY_ADMIN_ACCOUNT = "admin";
@@ -94,7 +108,10 @@ public class AdminService implements CommandLineRunner {
      */
     public Map<String, Object> adminLogin(String account, String password) {
         String acc = account == null ? "" : account.trim();
-        if (!ADMIN_ALLOWED_ACCOUNTS.contains(acc.toLowerCase())) {
+        if (!rateLimiter.tryAcquire("admin-login:" + AuthContext.clientIp() + ":" + acc, 10, 5 * 60 * 1000L)) {
+            throw new BusinessException(429, "登录尝试过于频繁，请稍后再试");
+        }
+        if (!adminAllowedAccounts.contains(acc.toLowerCase())) {
             throw new BusinessException("该账号无后台管理权限");
         }
         if (password == null || password.isEmpty()) {
@@ -129,7 +146,7 @@ public class AdminService implements CommandLineRunner {
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("account", acc);
         r.put("nickname", user == null || user.getNickname() == null ? acc : user.getNickname());
-        r.put("token", UUID.randomUUID().toString());
+        r.put("token", tokenService.issue(acc, AuthContext.ROLE_ADMIN));
         return r;
     }
 
@@ -1013,15 +1030,17 @@ public class AdminService implements CommandLineRunner {
     // ============ 启动播种（MySQL 库，仅在缺失时补齐，确保可登录 / 有默认配置）============
     @Override
     public void run(String... args) {
-        // 后台账号：只保留白名单内的 www（默认密码 admin123，也可直接用前台密码登录）。
-        // 旧的 admin 账号已废弃，开库时清理掉，避免绕过白名单残留。
+        // 后台账号：仅当显式配置 admin.init-password 时才播种，源码不再内置默认口令。
+        // 旧的 admin 账号始终清理，避免绕过白名单残留。
         if (accountMapper.selectById(LEGACY_ADMIN_ACCOUNT) != null) {
             accountMapper.deleteById(LEGACY_ADMIN_ACCOUNT);
         }
-        if (accountMapper.selectById(ADMIN_ACCOUNT) == null) {
+        String bootstrapAccount = adminAccount();
+        if (!initAdminPassword.isEmpty() && !bootstrapAccount.isEmpty()
+                && accountMapper.selectById(bootstrapAccount) == null) {
             AdminAccount a = new AdminAccount();
-            a.setAccount(ADMIN_ACCOUNT);
-            a.setPassword(encoder.encode("admin123"));
+            a.setAccount(bootstrapAccount);
+            a.setPassword(encoder.encode(initAdminPassword));
             accountMapper.insert(a);
         }
         if (configMapper.selectById("nav") == null) writeJson("nav", defaultNav());

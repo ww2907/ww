@@ -44,11 +44,11 @@ public class UserProfileServiceImpl implements UserProfileService {
     }
 
     @Override
-    public UserProfileVO updateProfile(UserProfileUpdateRequest req) {
+    public UserProfileVO updateProfile(UserProfileUpdateRequest req, String account) {
         if (req == null) {
             throw new BusinessException("缺少资料信息");
         }
-        User u = requireUser(req.getAccount());
+        User u = requireUser(account);
 
         if (req.getNickname() != null) {
             String nickname = req.getNickname().trim();
@@ -96,7 +96,7 @@ public class UserProfileServiceImpl implements UserProfileService {
     public List<UserAddressVO> listAddresses(String account) {
         List<UserAddressVO> result = new ArrayList<>();
         if (isBlank(account)) {
-            return result;
+            throw new BusinessException(401, "请先登录");
         }
         List<UserAddress> list = addressMapper.selectList(new QueryWrapper<UserAddress>()
                 .eq("account", account.trim())
@@ -110,20 +110,23 @@ public class UserProfileServiceImpl implements UserProfileService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public UserAddressVO addAddress(UserAddressRequest req) {
-        if (req == null || isBlank(req.getAccount())) {
-            throw new BusinessException("缺少账号信息");
+    public UserAddressVO addAddress(UserAddressRequest req, String account) {
+        if (req == null) {
+            throw new BusinessException("缺少地址信息");
+        }
+        if (isBlank(account)) {
+            throw new BusinessException(401, "请先登录");
         }
         validateAddress(req);
-        String account = req.getAccount().trim();
+        String acc = account.trim();
 
         boolean asDefault = Boolean.TRUE.equals(req.getIsDefault());
         if (asDefault) {
-            clearDefault(account);
+            clearDefault(acc);
         }
 
         UserAddress a = new UserAddress();
-        a.setAccount(account);
+        a.setAccount(acc);
         a.setName(trim(req.getName()));
         a.setPhone(trim(req.getPhone()));
         a.setTag(isBlank(req.getTag()) ? "家" : trim(req.getTag()));
@@ -137,7 +140,7 @@ public class UserProfileServiceImpl implements UserProfileService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public UserAddressVO updateAddress(Long id, UserAddressRequest req) {
+    public UserAddressVO updateAddress(Long id, UserAddressRequest req, String account) {
         if (id == null) {
             throw new BusinessException("缺少地址信息");
         }
@@ -145,9 +148,7 @@ public class UserProfileServiceImpl implements UserProfileService {
         if (a == null) {
             throw new BusinessException(404, "收货地址不存在");
         }
-        if (req != null && !isBlank(req.getAccount()) && !req.getAccount().trim().equals(a.getAccount())) {
-            throw new BusinessException("无权操作该地址");
-        }
+        requireAddressOwner(a, account);
         if (req == null) {
             throw new BusinessException("缺少地址信息");
         }
@@ -181,9 +182,7 @@ public class UserProfileServiceImpl implements UserProfileService {
         if (a == null) {
             return;
         }
-        if (!isBlank(account) && !account.trim().equals(a.getAccount())) {
-            throw new BusinessException("无权操作该地址");
-        }
+        requireAddressOwner(a, account);
         addressMapper.deleteById(id);
     }
 
@@ -197,9 +196,7 @@ public class UserProfileServiceImpl implements UserProfileService {
         if (a == null) {
             throw new BusinessException(404, "收货地址不存在");
         }
-        if (!isBlank(account) && !account.trim().equals(a.getAccount())) {
-            throw new BusinessException("无权操作该地址");
-        }
+        requireAddressOwner(a, account);
         clearDefault(a.getAccount());
         a.setIsDefault(1);
         a.setUpdatedAt(LocalDateTime.now());
@@ -208,6 +205,15 @@ public class UserProfileServiceImpl implements UserProfileService {
     }
 
     // ==================== 内部工具 ====================
+
+    private void requireAddressOwner(UserAddress address, String account) {
+        if (isBlank(account)) {
+            throw new BusinessException(401, "请先登录");
+        }
+        if (!account.trim().equals(address.getAccount())) {
+            throw new BusinessException(403, "无权操作该地址");
+        }
+    }
 
     private User requireUser(String account) {
         if (isBlank(account)) {
