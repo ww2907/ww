@@ -270,16 +270,17 @@ onUnmounted(() => {
 .sh-nav-grow { flex: 1; min-width: 0; }
 
 /* 卡片内部排版（外框尺寸由全局 .sh-tile 统一提供） */
-.card-top { display: flex; align-items: center; justify-content: space-between; }
+.card-top { position: relative; }
 .card-emoji {
-  width: 58px; height: 46px; border-radius: 13px;
+  width: 100%; height: 112px; border-radius: 13px;
   display: block; object-fit: cover; background: #eef4f3;
 }
-.card-top-right { display: flex; align-items: center; gap: 8px; }
+.card-top-right { position: absolute; top: 8px; right: 8px; display: flex; align-items: center; gap: 8px; }
 .open-badge { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
 .open-badge.open { background: rgba(0, 184, 148, 0.14); color: var(--deep); }
 .open-badge.closed { background: rgba(120, 120, 120, 0.16); color: #888; }
 .card-rating { font-size: 13px; font-weight: 800; color: #f39c12; }
+.card-top-right .open-badge, .card-top-right .card-rating { background: rgba(255,255,255,0.94); border-radius: 999px; padding: 3px 9px; }
 .card-name { font-size: 15px; font-weight: 800; margin-top: 10px; color: var(--ink); }
 .card-desc { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.6; }
 .card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }

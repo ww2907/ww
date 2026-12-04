@@ -321,7 +321,7 @@ onMounted(async () => {
   user-select: none;
 }
 .store-emoji {
-  width: 76px; height: 64px; flex: none; border-radius: 18px;
+  width: 104px; height: 88px; flex: none; border-radius: 18px;
   object-fit: cover; background: #eef4f3;
 }
 .store-info { min-width: 0; flex: 1; max-width: 800px; }
@@ -364,7 +364,7 @@ onMounted(async () => {
 }
 .dish:hover { box-shadow: 0 10px 22px rgba(0, 150, 136, 0.16); transform: translateY(-1px); }
 .dish-emoji {
-  width: 56px; height: 48px; flex: none; border-radius: 13px;
+  width: 76px; height: 64px; flex: none; border-radius: 13px;
   object-fit: cover; background: #eef4f3;
 }
 .dish-main { flex: 1; min-width: 0; }
@@ -478,7 +478,7 @@ onMounted(async () => {
 @media (max-width: 600px) {
   .store { padding: 16px; gap: 12px; }
   .store-watermark { display: none; }
-  .store-emoji { width: 54px; height: 54px; font-size: 30px; border-radius: 15px; }
+  .store-emoji { width: 80px; height: 68px; border-radius: 15px; }
   .store-name { font-size: 19px; }
   .dish { flex-wrap: wrap; }
   .dish-action { flex-direction: row; width: 100%; justify-content: flex-end; align-items: center; }

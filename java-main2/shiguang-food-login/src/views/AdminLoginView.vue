@@ -1,7 +1,8 @@
 <script setup>
-import { ref, computed, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { adminLogin } from '../api/admin.js'
+import { adminLogin, ADMIN_USE_MOCK } from '../api/admin.js'
+import { getAuthConfig, getCaptcha, CAPTCHA_LEN } from '../api/auth.js'
 import { canEnterAdmin, ADMIN_PRIMARY_ACCOUNT } from '../store/admin.js'
 
 const router = useRouter()
@@ -14,6 +15,12 @@ const loading = ref(false)
 const errAccount = ref(false)
 const errAccountMsg = ref('')
 const errPassword = ref(false)
+// 生产环境服务端强制验证码；dev 免验证码以便演示与自动化脚本
+const captchaRequired = ref(false)
+const captchaId = ref('')
+const captchaImage = ref('')
+const captchaCode = ref('')
+const errCaptcha = ref(false)
 const toastMsg = ref('')
 const toastShow = ref(false)
 let toastTimer = null
@@ -28,6 +35,25 @@ function showToast(msg) {
 const pwCount = computed(() => `${password.value.length} / 12`)
 
 function togglePw() { showPw.value = !showPw.value }
+
+async function refreshCaptcha() {
+  if (!captchaRequired.value) return
+  try {
+    const data = await getCaptcha()
+    captchaId.value = data.captchaId
+    captchaImage.value = data.image
+    captchaCode.value = ''
+  } catch (e) {
+    showToast(e.message || '验证码加载失败，请刷新页面重试')
+  }
+}
+
+onMounted(async () => {
+  if (ADMIN_USE_MOCK) return
+  const config = await getAuthConfig()
+  captchaRequired.value = !!config.adminCaptchaRequired
+  await refreshCaptcha()
+})
 
 async function onSubmit() {
   let ok = true
@@ -44,16 +70,27 @@ async function onSubmit() {
     errAccount.value = false
   }
   if (password.value.length < 1) { errPassword.value = true; ok = false } else errPassword.value = false
+  if (captchaRequired.value && captchaCode.value.trim().length !== CAPTCHA_LEN) {
+    errCaptcha.value = true
+    ok = false
+  } else errCaptcha.value = false
   if (!ok) return
 
   loading.value = true
   try {
-    await adminLogin({ account: acc, password: password.value })
+    await adminLogin({
+      account: acc,
+      password: password.value,
+      captchaId: captchaId.value,
+      captchaCode: captchaCode.value.trim()
+    })
     showToast('登录成功，进入后台管理系统 🎉')
     router.replace('/admin')
   } catch (e) {
     loading.value = false
     showToast(e.message || '登录失败，请重试')
+    // 验证码一次性消费：失败后必须刷新，避免拿旧 id 反复提交。
+    await refreshCaptcha()
   }
 }
 
@@ -96,6 +133,25 @@ onUnmounted(() => clearTimeout(toastTimer))
       </div>
       <div class="pw-meta"><div class="count">{{ pwCount }}</div></div>
       <div class="err" v-show="errPassword">请输入密码</div>
+    </div>
+
+    <div class="field" v-if="captchaRequired">
+      <label for="a-captcha">验证码</label>
+      <div class="captcha-row">
+        <div class="input captcha-input">
+          <span class="icon">🔎</span>
+          <input
+            id="a-captcha"
+            type="text"
+            v-model="captchaCode"
+            :maxlength="CAPTCHA_LEN"
+            placeholder="请输入右侧验证码"
+            autocomplete="off"
+          />
+        </div>
+        <img class="captcha-img" :src="captchaImage" alt="点击刷新验证码" @click="refreshCaptcha" />
+      </div>
+      <div class="err" v-show="errCaptcha">请输入 {{ CAPTCHA_LEN }} 位验证码</div>
     </div>
 
     <button type="submit" class="btn-primary" :class="{ loading }" :disabled="loading">
@@ -215,4 +271,13 @@ onUnmounted(() => clearTimeout(toastTimer))
   opacity: 0; pointer-events: none; transition: opacity 0.3s, transform 0.3s; z-index: 999;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+
+.captcha-row { display: flex; align-items: center; gap: 10px; }
+.captcha-row .captcha-input { flex: 1; min-width: 0; }
+.captcha-img {
+  width: 132px; height: 44px; flex: 0 0 auto;
+  border: 1.5px solid var(--line); border-radius: 12px;
+  background: #f0faf7; cursor: pointer; object-fit: cover;
+}
+.captcha-img:hover { border-color: var(--teal); }
 </style>

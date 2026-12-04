@@ -41,6 +41,10 @@ java-main2\
 
 统一返回 `{code, message, data}`，`code === 0` 成功。账号 3-20 位字母/数字/下划线，密码 6-12 位。
 
+> 鉴权：除验证码/登录/注册/改密和公开店铺浏览外，接口需带 `Authorization: Bearer <token>`；后台接口还需管理员令牌。
+> dev 为方便演示保留 `www / admin123` 且后台免验证码；生产启动须设置 `DB_URL`、`DB_USERNAME`、`DB_PASSWORD`、
+> `CORS_ALLOWED_ORIGINS`、`ADMIN_INIT_PASSWORD`（`--spring.profiles.active=prob`），后台登录强制图片验证码。
+
 ## 冒烟测试
 
 ```

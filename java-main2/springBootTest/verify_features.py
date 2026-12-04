@@ -5,15 +5,20 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+import os
 
 BASE = "http://127.0.0.1:8081"
+# 鉴权上线后，受保护接口需要 Bearer token。可用环境变量注入（先手动登录拿 token）。
+AUTH_TOKEN = os.environ.get("AUTH_TOKEN", "")
 op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def call(method, path, body=None):
     data = json.dumps(body).encode("utf-8") if body is not None else None
-    req = urllib.request.Request(BASE + path, data=data, method=method,
-                                 headers={"Content-Type": "application/json"})
+    headers = {"Content-Type": "application/json"}
+    if AUTH_TOKEN:
+        headers["Authorization"] = "Bearer " + AUTH_TOKEN
+    req = urllib.request.Request(BASE + path, data=data, method=method, headers=headers)
     try:
         with op.open(req, timeout=20) as r:
             return json.loads(r.read().decode("utf-8"))

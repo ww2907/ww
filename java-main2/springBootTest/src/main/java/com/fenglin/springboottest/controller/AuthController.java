@@ -4,13 +4,20 @@ import com.fenglin.springboottest.common.AuthContext;
 import com.fenglin.springboottest.common.BusinessException;
 import com.fenglin.springboottest.common.RateLimiter;
 import com.fenglin.springboottest.common.Result;
+import com.fenglin.springboottest.common.TokenService;
 import com.fenglin.springboottest.controller.dto.AuthRequest;
 import com.fenglin.springboottest.service.AuthService;
 import com.fenglin.springboottest.service.CaptchaService;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * 鉴权接口，统一挂在 /api/auth 下。
@@ -23,11 +30,17 @@ public class AuthController {
     private final AuthService authService;
     private final CaptchaService captchaService;
     private final RateLimiter rateLimiter;
+    private final TokenService tokenService;
+    private final boolean adminCaptchaRequired;
 
-    public AuthController(AuthService authService, CaptchaService captchaService, RateLimiter rateLimiter) {
+    public AuthController(AuthService authService, CaptchaService captchaService,
+                          RateLimiter rateLimiter, TokenService tokenService,
+                          @Value("${admin.login-captcha:true}") boolean adminCaptchaRequired) {
         this.authService = authService;
         this.captchaService = captchaService;
         this.rateLimiter = rateLimiter;
+        this.tokenService = tokenService;
+        this.adminCaptchaRequired = adminCaptchaRequired;
     }
 
     /** 获取图片验证码：POST /api/auth/captcha */
@@ -37,6 +50,17 @@ public class AuthController {
             throw new BusinessException(429, "验证码请求过于频繁，请稍后再试");
         }
         return Result.success(captchaService.generate());
+    }
+
+    /**
+     * 公开的非敏感开关：后台登录是否需要验证码。
+     * dev 为自动化脚本关闭，生产默认开启；前端据此渲染验证码输入框。
+     */
+    @GetMapping("/config")
+    public Result<?> config() {
+        Map<String, Object> config = new LinkedHashMap<>();
+        config.put("adminCaptchaRequired", adminCaptchaRequired);
+        return Result.success(config);
     }
 
     /** 注册：POST /api/auth/register */
@@ -64,5 +88,14 @@ public class AuthController {
         return Result.success(authService.changePassword(
                 req.getAccount(), req.getOldPassword(), req.getNewPassword(),
                 req.getCaptchaId(), req.getCaptchaCode()));
+    }
+
+    /** 登出：POST /api/auth/logout，主动失效服务端令牌（需带 Bearer token）。 */
+    @PostMapping("/logout")
+    public Result<?> logout(@RequestHeader(value = "Authorization", required = false) String authorization) {
+        if (authorization != null && authorization.startsWith("Bearer ")) {
+            tokenService.invalidate(authorization.substring(7).trim());
+        }
+        return Result.success();
     }
 }

@@ -17,8 +17,8 @@ const menus = [
   { to: '/admin/chat', icon: '💬', label: '客服消息', desc: '与用户沟通' }
 ]
 
-function logout() {
-  adminLogout()
+async function logout() {
+  await adminLogout()
   router.replace('/home')
 }
 function backHome() {

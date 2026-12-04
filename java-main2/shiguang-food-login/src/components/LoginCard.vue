@@ -93,7 +93,7 @@ async function onSubmit() {
       captchaId: captchaId.value,
       captchaCode: captchaCode.value.trim()
     })
-    setSession(res.account, res.token, remember.value)
+    setSession(res.account, res.token, remember.value, res.expiresIn)
     showToast('登录成功，欢迎回到食光！🎉')
     router.push('/home')
   } catch (e) {

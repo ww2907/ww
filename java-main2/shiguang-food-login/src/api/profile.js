@@ -6,13 +6,13 @@ import { mockFallbackEnabled } from './authHeaders.js'
 // 与 food.js / order.js / restaurant.js 保持一致的设计：
 //   - PROFILE_USE_MOCK 跟随全局 VITE_USE_MOCK（默认 true，无需后端即可演示）
 //   - 真实后端接口挂在 /api/users 下（springBootTest · UserProfileController）
-//   - 后端未实现 / 网络异常时返回 null，由 store/profile.js 继续使用本地存储，
-//     保证「我的」页面在无后端环境下依旧可演示
+//   - 查询类接口在后端不可用时可回退本地数据；写操作（保存资料/地址）失败一律抛出，
+//     不会假装保存成功
 // 返回约定：null = 后端不可用，请使用本地数据；否则为后端返回的数据
 // ============================================================
 
 // 是否使用本地模拟：除非显式设置 VITE_USE_MOCK=false，否则默认 true
-export const PROFILE_USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
+export const PROFILE_USE_MOCK = mockFallbackEnabled(import.meta.env.VITE_USE_MOCK)
 
 // 后端未实现资料接口时，是否回退到本地存储
 export const PROFILE_FALLBACK_MOCK = mockFallbackEnabled(import.meta.env.VITE_PROFILE_FALLBACK_MOCK)
@@ -64,6 +64,18 @@ async function withFallback(tag, fallback, fn) {
   }
 }
 
+/**
+ * 写操作专用：真实模式下失败必须抛出，不能回退到 localStorage 假装保存成功。
+ * 本地页面仍可能因为乐观更新显示旧值，但不会再给用户「保存成功」的错觉。
+ */
+async function withStrictWrite(fallback, fn) {
+  if (PROFILE_USE_MOCK) {
+    await delay(150)
+    return fallback
+  }
+  return fn()
+}
+
 // ============================================================
 // 资料
 // ============================================================
@@ -79,12 +91,8 @@ export function fetchProfile(account) {
  * 保存个人资料：PUT /api/users/profile
  * payload: { account, nickname, avatar, gender, phone, bio }
  */
-export async function saveProfile(payload) {
-  if (PROFILE_USE_MOCK) {
-    await delay(150)
-    return null
-  }
-  return withFallback('保存资料', null, () => request('put', PROFILE_ENDPOINTS.profile, { data: payload }))
+export function saveProfile(payload) {
+  return withStrictWrite(null, () => request('put', PROFILE_ENDPOINTS.profile, { data: payload }))
 }
 
 // ============================================================
@@ -100,28 +108,28 @@ export function fetchAddresses(account) {
 
 /** 新增地址：POST /api/users/addresses */
 export function createAddress(payload) {
-  return withFallback('新增地址', null, () =>
+  return withStrictWrite(null, () =>
     request('post', PROFILE_ENDPOINTS.addresses, { data: payload })
   )
 }
 
 /** 编辑地址：PUT /api/users/addresses/{id} */
 export function patchAddress(id, payload) {
-  return withFallback('编辑地址', null, () =>
+  return withStrictWrite(null, () =>
     request('put', `${PROFILE_ENDPOINTS.addresses}/${id}`, { data: payload })
   )
 }
 
 /** 删除地址：DELETE /api/users/addresses/{id}?account= */
 export function deleteAddress(id, account) {
-  return withFallback('删除地址', null, () =>
+  return withStrictWrite(null, () =>
     request('delete', `${PROFILE_ENDPOINTS.addresses}/${id}`, { params: { account } })
   )
 }
 
 /** 设为默认地址：POST /api/users/addresses/{id}/default?account= */
 export function markDefaultAddress(id, account) {
-  return withFallback('设置默认地址', null, () =>
+  return withStrictWrite(null, () =>
     request('post', `${PROFILE_ENDPOINTS.addresses}/${id}/default`, { params: { account } })
   )
 }

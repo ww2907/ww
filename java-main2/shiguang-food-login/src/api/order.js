@@ -11,9 +11,9 @@ import { mockFallbackEnabled } from './authHeaders.js'
 // ============================================================
 
 // 是否使用本地模拟：除非显式设置 VITE_USE_MOCK=false，否则默认 true
-export const ORDER_USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
+export const ORDER_USE_MOCK = mockFallbackEnabled(import.meta.env.VITE_USE_MOCK)
 
-// 后端未实现订单接口时，是否回退到本地模拟（保证前端可演示）
+// 仅用于「查询类」接口回退；下单等写操作永不回退，避免假成功
 export const ORDER_FALLBACK_MOCK = mockFallbackEnabled(import.meta.env.VITE_ORDER_FALLBACK_MOCK)
 
 // 后端基础地址，可用 .env 的 VITE_API_BASE 覆盖
@@ -129,7 +129,7 @@ async function httpGet(path, params) {
  *   addressId: 收货地址 id（user_address.id）。不传时后端自动取该账号默认地址；
  *              账号一条地址都没有会返回「请先填写收货地址，再提交订单」。
  * 策略：mock 模式直接返回内存订单；真实模式下请求后端 POST /api/orders，
- *       若后端尚未实现该接口（报错 / 404），则回退到本地模拟，保证页面可用。
+ *       任何失败（401 / 业务拒绝 / 网络异常）都直接抛出，不会伪装成支付成功。
  */
 export async function createOrder({ restaurantId, restaurantName, account, items = [], addressId = null } = {}) {
   if (ORDER_USE_MOCK) {
@@ -141,11 +141,8 @@ export async function createOrder({ restaurantId, restaurantName, account, items
     if (addressId != null && addressId !== '') payload.addressId = addressId
     return await httpPost(ORDER_ENDPOINTS.create, payload)
   } catch (e) {
-    // 地址类错误是业务规则（用户必须先去填地址），不能悄悄回退到 mock 假装成功
-    if (ORDER_FALLBACK_MOCK && !/地址/.test(e.message || '')) {
-      console.warn('[order] 后端下单接口暂不可用，已回退到本地模拟：', e.message)
-      return buildMockOrder({ restaurantId, restaurantName, account, items })
-    }
+    // 安全约定：下单是写操作，接口失败一律如实抛出，绝不回退成「假支付成功」。
+    // 地址不足等业务错误同样直接透传，由页面提示用户去补地址。
     throw e
   }
 }
@@ -161,7 +158,7 @@ export async function createOrder({ restaurantId, restaurantName, account, items
  *     - 真实模式下后端只认 dishId / qty / specText，单价由后端按 dish 表核价（基础价 + 规格加价）；
  *     - name / price 仅用于 mock 模式与本地展示，不参与真实链路的金额计算。
  * 策略：mock 模式直接返回内存订单；真实模式请求后端 POST /api/orders/direct，
- *       后端缺失 / 网络异常时回退本地模拟（地址类业务错误不回退）。
+ *       失败一律抛出，不再回退本地模拟。
  */
 export async function createDirectOrder({ restaurantId, restaurantName, account, items = [], addressId = null } = {}) {
   const valid = (items || []).filter((it) => it && it.qty > 0)
@@ -185,11 +182,7 @@ export async function createDirectOrder({ restaurantId, restaurantName, account,
     if (addressId != null && addressId !== '') payload.addressId = addressId
     return await httpPost(ORDER_ENDPOINTS.direct, payload)
   } catch (e) {
-    // 地址 / 菜品 / 打烊 都是业务规则，不能回退成「假设成功」
-    if (ORDER_FALLBACK_MOCK && !/地址|菜品|打烊/.test(e.message || '')) {
-      console.warn('[order] 后端立即下单接口暂不可用，已回退到本地模拟：', e.message)
-      return buildMockOrder({ restaurantId, restaurantName, account, items: valid })
-    }
+    // 与 createOrder 一致：写操作失败必须如实抛出，禁止本地假成功。
     throw e
   }
 }

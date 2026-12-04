@@ -64,7 +64,7 @@ async function httpReq(method, path, payload, params) {
 }
 
 // ============ 登录（仅登录，无注册）============
-export async function adminLogin({ account, password }) {
+export async function adminLogin({ account, password, captchaId, captchaCode }) {
   const acc = String(account || '').trim()
   if (!canEnterAdmin(acc)) {
     throw new Error('该账号无后台管理权限，仅 ' + ADMIN_PRIMARY_ACCOUNT + ' 可进入后台')
@@ -77,12 +77,26 @@ export async function adminLogin({ account, password }) {
     setAdminSession(acc, token)
     return { token, account: acc }
   }
-  const data = await httpReq('post', ADMIN_ENDPOINTS.login, { account: acc, password })
-  setAdminSession(data.account, data.token)
+  const payload = { account: acc, password }
+  // 生产环境后端强制校验；dev 收到 undefined 字段会被忽略。
+  if (captchaId) payload.captchaId = captchaId
+  if (captchaCode) payload.captchaCode = captchaCode
+  const data = await httpReq('post', ADMIN_ENDPOINTS.login, payload)
+  setAdminSession(data.account, data.token, data.expiresIn)
   return data
 }
 
-export function adminLogout() {
+export async function adminLogout() {
+  if (!ADMIN_USE_MOCK) {
+    try {
+      const { createHttpClient } = await import('./httpClient.js')
+      const http = await createHttpClient(ADMIN_API_BASE, true)
+      await http.post('/auth/logout', {})
+    } catch (e) {
+      // 服务端登出失败也要清本地令牌，不能让用户卡在前台。
+      console.warn('[admin] 服务端登出失败，已清理本地会话：', e.message)
+    }
+  }
   clearAdminSession()
 }
 

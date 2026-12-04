@@ -11,7 +11,7 @@
  Target Server Version : 80039 (8.0.39)
  File Encoding         : 65001
 
- Date: 02/12/2026 09:57:59
+ Date: 04/12/2026 16:48:15
 */
 
 SET NAMES utf8mb4;
@@ -809,7 +809,7 @@ INSERT INTO `chat_conversation` VALUES (2, 60, '17951625768741097', 'www', 1, '�
 INSERT INTO `chat_conversation` VALUES (6, 59, '17951611455275368', 'www', 12, '煮意面馆', '美食家', '亲亲，正常是不可能有老鼠的', '2026-11-23 10:35:34', 1, 0, '2026-11-23 10:34:41', '2026-11-23 10:34:40');
 INSERT INTO `chat_conversation` VALUES (7, 66, '17954048207382294', 'demo', 1, '巷子口牛肉面', '演示用户', '接口自测：马上就好～', '2026-11-23 11:33:41', 0, 0, '2026-11-23 11:33:41', '2026-11-23 11:33:41');
 INSERT INTO `chat_conversation` VALUES (8, 70, '17954048902659705', 'demo', 1, '巷子口牛肉面', '演示用户', '接口自测：马上就好～', '2026-11-23 11:34:51', 0, 0, '2026-11-23 11:34:51', '2026-11-23 11:34:50');
-INSERT INTO `chat_conversation` VALUES (9, 65, '17954015450851483', 'www', 3, '糖潮甜品铺', '美食家', '您好，消息已收到，我先帮您核实一下，稍后在这里回复您。', '2026-12-02 09:40:15', 0, 0, '2026-12-02 09:39:59', '2026-12-02 09:39:58');
+INSERT INTO `chat_conversation` VALUES (9, 65, '17954015450851483', 'www', 3, '糖潮甜品铺', '美食家', '您好，消息已收到，我先帮您核实一下，稍后在这里回复您。', '2026-12-04 15:36:40', 0, 0, '2026-12-02 09:39:59', '2026-12-02 09:39:58');
 
 -- ----------------------------
 -- Table structure for chat_message
@@ -824,7 +824,7 @@ CREATE TABLE `chat_message`  (
   `created_at` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发送时间',
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_conv`(`conversation_id` ASC, `id` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 28 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '订单聊天消息' ROW_FORMAT = DYNAMIC;
+) ENGINE = InnoDB AUTO_INCREMENT = 30 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '订单聊天消息' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of chat_message
@@ -849,6 +849,8 @@ INSERT INTO `chat_message` VALUES (24, 9, 'user', '美食家', '麻烦少放辣�
 INSERT INTO `chat_message` VALUES (25, 9, 'merchant', '糖潮甜品铺', '不客气，有其他需要随时找我～', '2026-12-02 09:40:13');
 INSERT INTO `chat_message` VALUES (26, 9, 'user', '美食家', '可以帮我加一双筷子吗？', '2026-12-02 09:40:14');
 INSERT INTO `chat_message` VALUES (27, 9, 'merchant', '糖潮甜品铺', '您好，消息已收到，我先帮您核实一下，稍后在这里回复您。', '2026-12-02 09:40:15');
+INSERT INTO `chat_message` VALUES (28, 9, 'user', '美食家', '我的订单到哪了？', '2026-12-04 15:36:39');
+INSERT INTO `chat_message` VALUES (29, 9, 'merchant', '糖潮甜品铺', '您好，消息已收到，我先帮您核实一下，稍后在这里回复您。', '2026-12-04 15:36:40');
 
 -- ----------------------------
 -- Table structure for dish
@@ -1405,7 +1407,7 @@ INSERT INTO `orders` VALUES (54, '17951601695716113', 2, 'www', 3, '糖潮甜品
 INSERT INTO `orders` VALUES (58, '17951611092268660', 2, 'www', 12, '煮意面馆', 40.00, 2, 2, '2026-11-20 15:51:49', '2026-11-20 15:52:32', 'wwwwww', '123456789092', 'js sr 是哪个不知道什么村');
 INSERT INTO `orders` VALUES (59, '17951611455275368', 2, 'www', 12, '煮意面馆', 42.00, 2, 2, '2026-11-20 15:52:26', '2026-11-20 15:52:33', 'wwwwww', '123456789092', 'js sr 是哪个不知道什么村');
 INSERT INTO `orders` VALUES (60, '17951625768741097', 2, 'www', 1, '巷子口牛肉面', 31.00, 2, 3, '2026-11-20 16:16:17', '2026-11-20 16:17:41', 'wwwwww', '123456789092', 'js sr 是哪个不知道什么村');
-INSERT INTO `orders` VALUES (64, '17954015450645470', 2, 'www', 1, '巷子口牛肉面', 19.00, 3, 1, '2026-11-23 10:39:05', '2026-11-23 10:39:05', 'wwwwww', '123456789092', 'js sr 是哪个不知道什么村');
+INSERT INTO `orders` VALUES (64, '17954015450645470', 2, 'www', 1, '巷子口牛肉面', 19.00, 3, 2, '2026-11-23 10:39:05', '2026-12-04 16:01:50', 'wwwwww', '123456789092', 'js sr 是哪个不知道什么村');
 INSERT INTO `orders` VALUES (65, '17954015450851483', 2, 'www', 3, '糖潮甜品铺', 52.00, 2, 3, '2026-11-23 10:39:05', '2026-11-23 10:39:10', 'wwwwww', '123456789092', 'js sr 是哪个不知道什么村');
 INSERT INTO `orders` VALUES (66, '17954048207382294', 1, 'demo', 1, '巷子口牛肉面', 25.00, 2, 2, '2026-11-23 11:33:41', '2026-11-23 11:33:41', '演示用户', '13800000000', '广东省 深圳市 科技园南路 8 号 3 栋 501');
 INSERT INTO `orders` VALUES (67, '17954048207885492', 1, 'demo', 2, '麦奇轻食沙拉', 30.00, 2, 3, '2026-11-23 11:33:41', '2026-11-23 11:33:41', '演示用户', '13800000000', '广东省 深圳市 科技园南路 8 号 3 栋 501');

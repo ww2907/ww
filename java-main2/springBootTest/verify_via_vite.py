@@ -6,13 +6,20 @@ import json
 import urllib.error
 import urllib.parse
 import urllib.request
+import os
+
+# 鉴权上线后，受保护接口需要 Bearer token。可用环境变量注入（先手动登录拿 token）。
+AUTH_TOKEN = os.environ.get("AUTH_TOKEN", "")
 
 op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def get(path, base="http://127.0.0.1:5173"):
+    req = urllib.request.Request(base + path)
+    if AUTH_TOKEN:
+        req.add_header("Authorization", "Bearer " + AUTH_TOKEN)
     try:
-        with op.open(base + path, timeout=15) as r:
+        with op.open(req, timeout=15) as r:
             return r.status, json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         return e.code, {"raw": e.read()[:120]}
@@ -21,8 +28,11 @@ def get(path, base="http://127.0.0.1:5173"):
 
 
 def post(path, body, base="http://127.0.0.1:5173"):
+    headers = {"Content-Type": "application/json"}
+    if AUTH_TOKEN:
+        headers["Authorization"] = "Bearer " + AUTH_TOKEN
     req = urllib.request.Request(base + path, data=json.dumps(body).encode(),
-                                 method="POST", headers={"Content-Type": "application/json"})
+                                 method="POST", headers=headers)
     try:
         with op.open(req, timeout=15) as r:
             return r.status, json.loads(r.read().decode("utf-8"))

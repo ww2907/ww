@@ -10,7 +10,9 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
  * 对所有写操作和敏感读操作强制校验服务端令牌。
- * 白名单只保留登录/注册/验证码和公开的店铺浏览接口。
+ *
+ * <p>公开名单按「具体路径」逐个列出，不再整段放行 /api/auth/**，
+ * 避免以后新增的敏感接口因为挂在 auth 前缀下而默认裸奔。</p>
  */
 @Component
 public class AuthInterceptor implements HandlerInterceptor {
@@ -24,7 +26,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         String path = request.getRequestURI();
-        if ("OPTIONS".equalsIgnoreCase(request.getMethod()) || isPublic(path)) {
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod()) || isPublic(path, request.getMethod())) {
             return true;
         }
 
@@ -43,26 +45,21 @@ public class AuthInterceptor implements HandlerInterceptor {
         return true;
     }
 
-    private boolean isPublic(String path) {
+    private boolean isPublic(String path, String method) {
         if (!path.startsWith("/api/")) {
             return true;
         }
-        if (path.startsWith("/api/auth/")) {
+        // 只放行确实需要匿名的入口；登出、配置查询等仍走令牌校验。
+        if (path.equals("/api/auth/captcha")
+                || path.equals("/api/auth/login")
+                || path.equals("/api/auth/register")
+                || path.equals("/api/auth/forgot")
+                || path.equals("/api/auth/config")
+                || path.equals("/api/admin/login")) {
             return true;
         }
-        if (path.equals("/api/admin/login")) {
-            return true;
-        }
-        // 店铺/菜品浏览属于公开信息
-        return "GET".equalsIgnoreCase(currentMethod()) && path.startsWith("/api/restaurants");
-    }
-
-    private String currentMethod() {
-        var attrs = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
-        if (attrs instanceof org.springframework.web.context.request.ServletRequestAttributes servletAttrs) {
-            return servletAttrs.getRequest().getMethod();
-        }
-        return "";
+        // 店铺 / 菜品浏览属于公开信息
+        return "GET".equalsIgnoreCase(method) && path.startsWith("/api/restaurants");
     }
 
     private String extractToken(HttpServletRequest request) {

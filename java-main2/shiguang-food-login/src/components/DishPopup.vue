@@ -230,7 +230,7 @@ function close() {
 
 .dp-hero { display: flex; align-items: center; gap: 14px; }
 .dp-emoji {
-  width: 88px; height: 72px; flex: none; border-radius: 18px;
+  width: 132px; height: 108px; flex: none; border-radius: 18px;
   object-fit: cover; background: #eef4f3;
 }
 .dp-hero-text { min-width: 0; }

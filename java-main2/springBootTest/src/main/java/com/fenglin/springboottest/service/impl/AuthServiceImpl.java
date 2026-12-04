@@ -87,6 +87,7 @@ public class AuthServiceImpl implements AuthService {
         result.put("account", account);
         result.put("nickname", user.getNickname());
         result.put("token", tokenService.issue(account, AuthContext.ROLE_USER));
+        result.put("expiresIn", tokenService.ttlSeconds());
         return result;
     }
 
@@ -109,6 +110,7 @@ public class AuthServiceImpl implements AuthService {
         result.put("token", tokenService.issue(account, AuthContext.ROLE_USER));
         result.put("account", account);
         result.put("nickname", user.getNickname());
+        result.put("expiresIn", tokenService.ttlSeconds());
         return result;
     }
 

@@ -3,7 +3,7 @@
 > 只给 AI 读：纯事实、命令、契约、约束，不含叙事。人看的版本见 `HANDOFF.md`，项目门面见 `README.md`。
 > **全项目只保留这三份 md**（2026-11-16 已把原 `AI-启动必读.md`、`沙箱联调手册.md` 合并进本文件，
 > 不要再新建平行文档，否则同一份命令会被抄成四份、然后各自过期）。
-> 最近更新：2026-11-23（下单统一到购物车，取消「立即下单」第二套结算）。
+> 最近更新：2026-12-04（安全加固：鉴权白名单收窄、限流 IP 不可伪造、后台登录验证码、登出失效、写操作禁止 mock 假成功；店铺/菜品图片改为本地写实照片）。
 
 ## 0. 开工前 3 步
 
@@ -15,11 +15,12 @@
 |---|---|
 | 项目根 | `D:\workSpace\ww\java-main2`（git 仓库根在 `D:\workSpace\ww`） |
 | 前端 | `shiguang-food-login`（Vue 3.4 + Vite 5.4 + vue-router 4，依赖仅 axios/vue/vue-router） |
+| 图片资源 | `shiguang-food-login/public/images/*.webp`：52 张免费图库美食照（Wikimedia Commons / Unsplash CC 授权，720×720，已提亮增艳，共约 4.3MB）。`src/utils/images.js` 按具体菜名（牛肉面/抄手/炸鸡/奶茶/舒芙蕾/芋泥/千层…）与店铺品类映射到实际存在的图，52 张图全部被规则使用、无闲置；外链仍被白名单拒绝；无名称时按哈希兜底，不再出现 emoji 占位图。不要改回 AI 生成的暗调写实照片——用户明确要明亮鲜艳的外卖菜单风 |
 | 后端 | `springBootTest`（Spring Boot 3.4.5 + MyBatis-Plus 3.5.9 + MySQL 8，Java 17） |
 | 后端包名 | `com.fenglin.springboottest`，启动类 `SpringBootTestApplication` |
 | 数据库 | `shiguang_food` @ `127.0.0.1:3306`，root / 123456，profile=`dev`；20 张表（13 业务 + 7 `admin_*`，其中 7 张 admin_* 是 Navicat 可见快照表，见 §6 末；新增 `chat_conversation` / `chat_message` / `restaurant_min_order_log`） |
 | 端口 | 后端 **8081**；前端 dev **5173**（`vite.config.js` 把 `/api` 代理到 8081） |
-| **访问地址** | 前后端都绑本机局域网 IP **192.168.68.31**，`localhost` **已不监听**。前端 `http://192.168.68.31:5173/#/login`，后端 `http://192.168.68.31:8081`。换网络后要同步改 `vite.config.js` 的 `LAN_HOST` 与 `application-dev.properties` 的 `server.address` |
+| **访问地址** | 默认绑 `127.0.0.1`（前端 5173 / 后端 8081）。需要局域网访问时用 `VITE_LAN_HOST` / `VITE_BACKEND_HOST` 与 `SERVER_ADDRESS=0.0.0.0` 注入，**源码与 .env 不再写死内网 IP** |
 | 测试账号 | 用户 `demo` / `123456`；管理员 `admin` / `admin123`（bcrypt 哈希与 SQL 一致）；后台白名单账号 `www` |
 | 一键脚本 | `start-all.bat`（起）/ `stop-all.bat`（停），**GBK + CRLF**，别重存成 UTF-8 |
 | 健康检查 | `POST /api/auth/captcha` 空 body → `code:0` |
@@ -93,6 +94,8 @@ mysql -uroot -p123456 --default-character-set=utf8mb4 shiguang_food < java-main2
 | `admin.js` | GET `/api/admin/restaurant`、PUT `/api/admin/restaurant/{id}/delivery` `{minOrder,deliveryFee,eta?,openStatus?,operator?}`、GET `/api/admin/restaurant/min-order-logs?limit=20` | 同文件（2026-11-23 新增，起送价管理） |
 | `admin.js` | GET `/api/admin/user/{id}/address`、DELETE `/api/admin/user/{id}/address/{addressId}` | 同文件 |
 | `admin.js` | GET `/api/admin/chat/conversations`、GET/POST `/api/admin/chat/conversations/{id}/messages` | AdminChatController（客服消息） |
+| `auth.js` | POST `/api/auth/logout`（Bearer token，服务端令牌立即失效）、GET `/api/auth/config`（后台登录是否需要验证码） | AuthController（2026-12-04 新增） |
+| `admin.js` | POST `/api/admin/login` 在**生产 profile** 需带 `captchaId + captchaCode`（dev 免验证码，供自动化脚本使用） | AdminService / AdminController |
 
 返回统一 `{code,message,data}`，`code===0` 成功。异常走 `BusinessException` + `GlobalExceptionHandler`。
 
@@ -125,7 +128,13 @@ mysql -uroot -p123456 --default-character-set=utf8mb4 shiguang_food < java-main2
     只有 `user` / `merchant` 两种。用户只能开/读自己账号（`order.account`）的会话；后台接口不校验账号，
     入口由后台登录态控制。未读数用 `user_unread` / `merchant_unread` 两个计数器，**拉消息时清零**：
     用户 GET 清 user_unread，后台 GET 清 merchant_unread；发消息给对方 +1。前端 3~4 秒轮询，不用 WebSocket。
-15. **起送价（2026-11-23）**：唯一数据源是 `restaurant.min_order`，后台「起送价管理」直接写这一列
+15. **鉴权（2026-12-04）**：公开路径只有 `auth/{captcha,login,register,forgot,config}`、`admin/login` 与 GET `/api/restaurants*`；
+    其余接口必须带 `Authorization: Bearer <token>`，`/api/admin/**` 还需 ADMIN 角色。限流/登录 key 取 `getRemoteAddr()`，
+    **禁止读取 X-Forwarded-For**（可伪造绕过）。`POST /api/auth/logout` 使服务端 token 失效；
+    登录响应回传 `expiresIn`，前端本地 TTL 不得超过它。写接口（下单/资料/地址/后台）失败必须抛出，
+    **不允许 mock 回退成假成功**；读接口的 fallback 只在显式 mock/开发环境保留。
+    生产 profile `prob` 要求 `DB_URL/DB_USERNAME/DB_PASSWORD/CORS_ALLOWED_ORIGINS` 环境变量，后台登录验证码强制开启。
+16. **起送价（2026-11-23）**：唯一数据源是 `restaurant.min_order`，后台「起送价管理」直接写这一列
     （`delivery_fee` / `eta` / `open_status` 同表同页可改），**不要另建起送价配置表/JSON**。
     拦截三处：`RestaurantView`（店铺页底部栏「还差 ¥x 起送」）、`OrderView`（结算页再拦一次，因为可能回结算页减菜）、
     `CheckoutAllView`（多店提交前逐店预检，避免半成功）。后端 `saveOrder` 也校验（等于起送价放行，`min_order` 为空或 0 不设门槛）。
@@ -138,6 +147,9 @@ cd springBootTest
 python restart_backend.py 8081     # 分离进程启后端 + 轮询到就绪（解决"命令结束进程就被杀"）
 python verify_features.py          # 五块功能 + 经营字段/规格 接口验收，脚本末尾给汇总，全 PASS 才算完
 python verify_via_vite.py          # 经 Vite 代理(5173/5174→8081) 验证前端实际请求链路
+# 鉴权上线后，上述两个脚本的受保护接口需要 token：先手动登录拿到 token，再
+# AUTH_TOKEN=<token> python verify_features.py
+# 不传 token 时公开店铺接口仍可跑，订单/资料/后台相关用例会返回 401。
 ```
 
 前端（下单链路，Mock 模式即可，不碰库）：
@@ -572,7 +584,10 @@ chat_message      : id, conversation_id, sender_type('user'/'merchant'), sender_
 - [ ] 可选：后台「店铺管理」（公告/图标/简介）——起送价/配送费/营业状态已在 `/admin/restaurant` 支持（2026-11-23）
 - [ ] 可选：地址表单换省市区级联
 - [ ] 可选：头像改文件上传
-- [ ] 可选：接口鉴权（当前全开放，token 未校验）
+- [x] 2026-12-04 接口鉴权安全加固：白名单收窄（原 `/api/auth/**` 整段放行已修）、限流 IP 不再信任 XFF、
+      后台登录生产强制验证码（dev 免验证码供脚本）、`POST /api/auth/logout` 主动失效 token、
+      前端统一 mock 开关且写操作失败不再假成功、401/403 自动跳登录、图片地址白名单。
+      新增回归测试 `springBootTest/src/test/java/.../common/AuthSecurityTest.java`（3 项全 PASS）。
 - [x] 2026-11-20 提交订单即支付：新单落库 status=1，前端按钮/时间线/mock 同步，历史待支付单保留收尾能力
 - [x] 2026-11-20 订单聊天：`chat_conversation` / `chat_message` + 用户 `/chat/:orderId` + 后台 `/admin/chat`；
       订单卡片/详情「去对话」，一单一会话、未读角标、3~4 秒轮询，接口链路与无头浏览器均验证通过

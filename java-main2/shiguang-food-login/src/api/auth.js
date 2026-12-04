@@ -22,7 +22,9 @@ export const ENDPOINTS = {
   login: '/auth/login',
   register: '/auth/register',
   captcha: '/auth/captcha',
-  forgot: '/auth/forgot'
+  forgot: '/auth/forgot',
+  config: '/auth/config',
+  logout: '/auth/logout'
 }
 
 // 密码规则（与页面保持一致）：6-12 位
@@ -55,6 +57,16 @@ async function httpPost(path, data) {
   const http = await createHttpClient(API_BASE)
   const res = await http.post(path, data)
   // 约定：code === 0 为成功，否则抛出后端返回的 message
+  if (res.data.code !== 0) {
+    throw new Error(res.data.message || '请求失败')
+  }
+  return res.data.data
+}
+
+async function httpGet(path) {
+  const { createHttpClient } = await import('./httpClient.js')
+  const http = await createHttpClient(API_BASE)
+  const res = await http.get(path)
   if (res.data.code !== 0) {
     throw new Error(res.data.message || '请求失败')
   }
@@ -145,6 +157,27 @@ export async function forgotPassword({ account, oldPassword, newPassword, captch
     return { success: true, account }
   }
   return httpPost(ENDPOINTS.forgot, { account, oldPassword, newPassword, captchaId, captchaCode })
+}
+
+/** 公开配置：后台登录是否需要验证码（dev=false，生产=true）。 */
+export async function getAuthConfig() {
+  if (USE_MOCK) return { adminCaptchaRequired: false }
+  try {
+    return await httpGet(ENDPOINTS.config)
+  } catch (e) {
+    // 拿不到配置时按更严格的一侧处理：要求验证码。
+    return { adminCaptchaRequired: true }
+  }
+}
+
+/** 退出登录：通知服务端令牌立即失效；失败也只清本地，不阻塞跳转。 */
+export async function logout() {
+  if (USE_MOCK) return
+  try {
+    await httpPost(ENDPOINTS.logout, {})
+  } catch (e) {
+    console.warn('[auth] 服务端登出失败，已清理本地会话：', e.message)
+  }
 }
 
 export { validAccount, validPassword, validCaptcha }

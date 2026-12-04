@@ -14,6 +14,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,8 @@ import java.util.*;
 @Service
 public class AdminService implements CommandLineRunner {
 
+    private static final Logger log = LoggerFactory.getLogger(AdminService.class);
+
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
@@ -52,6 +56,8 @@ public class AdminService implements CommandLineRunner {
     private final RestaurantMinOrderLogMapper minOrderLogMapper;
     private final TokenService tokenService;
     private final RateLimiter rateLimiter;
+    private final CaptchaService captchaService;
+    private final boolean loginCaptchaRequired;
     private final List<String> adminAllowedAccounts;
     private final String initAdminPassword;
 
@@ -62,9 +68,10 @@ public class AdminService implements CommandLineRunner {
                         OrderMapper bizOrderMapper, OrderItemMapper orderItemMapper, UserMapper regUserMapper,
                         UserAddressMapper addressMapper, UserProfileService profileService,
                         RestaurantMinOrderLogMapper minOrderLogMapper,
-                        TokenService tokenService, RateLimiter rateLimiter,
+                        TokenService tokenService, RateLimiter rateLimiter, CaptchaService captchaService,
                         @Value("${admin.allowed-accounts:www}") String allowedAccounts,
-                        @Value("${admin.init-password:}") String initAdminPassword) {
+                        @Value("${admin.init-password:}") String initAdminPassword,
+                        @Value("${admin.login-captcha:true}") boolean loginCaptchaRequired) {
         this.configMapper = configMapper;
         this.dishMapper = dishMapper;
         this.bizCategoryMapper = bizCategoryMapper;
@@ -78,6 +85,8 @@ public class AdminService implements CommandLineRunner {
         this.minOrderLogMapper = minOrderLogMapper;
         this.tokenService = tokenService;
         this.rateLimiter = rateLimiter;
+        this.captchaService = captchaService;
+        this.loginCaptchaRequired = loginCaptchaRequired;
         this.adminAllowedAccounts = Arrays.stream(allowedAccounts.split(","))
                 .map(String::trim).filter(s -> !s.isEmpty()).map(String::toLowerCase).toList();
         this.initAdminPassword = initAdminPassword == null ? "" : initAdminPassword.trim();
@@ -106,7 +115,7 @@ public class AdminService implements CommandLineRunner {
      *  2) 后台账号表 admin_account 的密码（默认 admin123）。
      * 任一命中即通过，避免白名单账号忘记前台密码时被彻底锁在后台之外。
      */
-    public Map<String, Object> adminLogin(String account, String password) {
+    public Map<String, Object> adminLogin(String account, String password, String captchaId, String captchaCode) {
         String acc = account == null ? "" : account.trim();
         if (!rateLimiter.tryAcquire("admin-login:" + AuthContext.clientIp() + ":" + acc, 10, 5 * 60 * 1000L)) {
             throw new BusinessException(429, "登录尝试过于频繁，请稍后再试");
@@ -116,6 +125,10 @@ public class AdminService implements CommandLineRunner {
         }
         if (password == null || password.isEmpty()) {
             throw new BusinessException("请输入密码");
+        }
+        // 生产环境后台登录同样要求一次性图片验证码，打断自动化爆破。
+        if (loginCaptchaRequired) {
+            captchaService.validate(captchaId, captchaCode);
         }
 
         boolean passed = false;
@@ -147,6 +160,7 @@ public class AdminService implements CommandLineRunner {
         r.put("account", acc);
         r.put("nickname", user == null || user.getNickname() == null ? acc : user.getNickname());
         r.put("token", tokenService.issue(acc, AuthContext.ROLE_ADMIN));
+        r.put("expiresIn", tokenService.ttlSeconds());
         return r;
     }
 
@@ -171,7 +185,8 @@ public class AdminService implements CommandLineRunner {
             if (existing == null) configMapper.insert(c);
             else configMapper.updateById(c);
         } catch (Exception e) {
-            throw new BusinessException("配置序列化失败：" + e.getMessage());
+            log.warn("配置序列化失败 key={}", key, e);
+            throw new BusinessException("配置保存失败，请稍后重试");
         }
     }
 

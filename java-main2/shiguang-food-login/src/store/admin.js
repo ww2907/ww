@@ -92,8 +92,10 @@ function loadSession() {
     const raw = localStorage.getItem(ADMIN_SESSION_KEY)
     if (raw) {
       const s = JSON.parse(raw)
-      // 账号不在白名单内的历史会话直接作废（旧版 admin 账号会走到这里）
-      if (s && s.token && canEnterAdmin(s.account)) return s
+      // 账号不在白名单内 / 已过期的历史会话直接作废（旧版 admin 账号会走到这里）
+      if (s && s.token && canEnterAdmin(s.account)) {
+        if (!s.expireAt || s.expireAt > Date.now()) return s
+      }
     }
   } catch (e) { /* ignore */ }
   return { account: '', token: '' }
@@ -140,23 +142,32 @@ export function persistAdminSession() {
   try { localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(adminSession)) } catch (e) { /* ignore */ }
 }
 
-export function setAdminSession(account, token) {
+export function setAdminSession(account, token, expiresIn) {
   if (!canEnterAdmin(account)) {
     clearAdminSession()
     return false
   }
+  // 与服务端令牌有效期保持一致，最长 24 小时。
+  const serverTtl = Number(expiresIn) > 0 ? Number(expiresIn) * 1000 : 24 * 60 * 60 * 1000
   adminSession.account = account
   adminSession.token = token
+  adminSession.expireAt = Date.now() + serverTtl
   persistAdminSession()
   return true
 }
 export function clearAdminSession() {
   adminSession.account = ''
   adminSession.token = ''
+  adminSession.expireAt = 0
   persistAdminSession()
 }
 export function isAdminLoggedIn() {
-  return !!adminSession.token && canEnterAdmin(adminSession.account)
+  if (!adminSession.token || !canEnterAdmin(adminSession.account)) return false
+  if (adminSession.expireAt && adminSession.expireAt <= Date.now()) {
+    clearAdminSession()
+    return false
+  }
+  return true
 }
 
 // ---------- 供首页读取的派生数据 ----------

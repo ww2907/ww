@@ -31,6 +31,11 @@ public class TokenService {
         return token;
     }
 
+    /** 令牌有效期（秒），登录响应回传给前端，避免前端本地有效期长于服务端令牌。 */
+    public long ttlSeconds() {
+        return ttlSeconds;
+    }
+
     public Session resolve(String token) {
         if (token == null || token.isBlank()) {
             return null;

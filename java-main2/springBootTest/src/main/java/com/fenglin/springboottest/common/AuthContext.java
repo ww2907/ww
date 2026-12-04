@@ -48,14 +48,18 @@ public final class AuthContext {
         return ROLE_ADMIN.equals(role());
     }
 
+    /**
+     * 限流使用的客户端 IP。
+     *
+     * <p>安全约定：绝不读取 X-Forwarded-For 等客户端可伪造的请求头，
+     * 否则攻击者只需换个头就能绕过登录/注册/验证码的限流。
+     * 部署在可信反向代理之后时，应由代理层正确设置 remoteAddr，
+     * 或把限流后端换成 Redis 并按网关校验后的 IP 计数。</p>
+     */
     public static String clientIp() {
         HttpServletRequest request = request();
         if (request == null) {
             return "unknown";
-        }
-        String ip = request.getHeader("X-Forwarded-For");
-        if (ip != null && !ip.isBlank()) {
-            return ip.split(",")[0].trim();
         }
         return request.getRemoteAddr();
     }

@@ -428,12 +428,16 @@ watch(
 }
 
 /* 卡片内部排版（外框尺寸由全局 .sh-tile 统一提供） */
-.card-top { display: flex; align-items: center; justify-content: space-between; }
+.card-top { position: relative; }
 .card-emoji {
-  width: 58px; height: 46px; border-radius: 13px;
+  width: 100%; height: 112px; border-radius: 13px;
   display: block; object-fit: cover; background: #eef4f3;
 }
 .card-rating { font-size: 13px; font-weight: 800; color: #f39c12; }
+.card-top > .card-rating {
+  position: absolute; top: 8px; right: 8px;
+  background: rgba(255,255,255,0.94); border-radius: 999px; padding: 3px 9px;
+}
 /* 店名与分类同排，卡片高度与首页推荐卡保持一致 */
 .card-title-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .card-title-row .card-name { margin-top: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

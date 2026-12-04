@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getNavTop, getNavBottom, isAdminLoggedIn, canEnterAdmin } from '../store/admin.js'
 import { clearSession, session } from '../store.js'
+import { logout as authLogout } from '../api/auth.js'
 
 // 四个前台页面共用的导航逻辑：顶部菜单 / 底部 Tab / 后台入口 / 退出
 const NAV_PATH = {
@@ -51,7 +52,9 @@ export function useShellNav(initial = 'home') {
     return true
   }
 
-  function logout() {
+  async function logout() {
+    // 先让服务端令牌失效；失败也继续清本地，不阻塞退出。
+    await authLogout()
     clearSession()
     router.push('/login')
   }

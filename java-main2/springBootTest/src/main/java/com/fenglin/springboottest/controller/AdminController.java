@@ -31,7 +31,8 @@ public class AdminController {
     /** 登录（仅登录，无注册）：POST /api/admin/login */
     @PostMapping("/login")
     public Result<?> login(@RequestBody AdminLoginRequest req) {
-        return Result.success(adminService.adminLogin(req.getAccount(), req.getPassword()));
+        return Result.success(adminService.adminLogin(
+                req.getAccount(), req.getPassword(), req.getCaptchaId(), req.getCaptchaCode()));
     }
 
     // ---------- 1. 导航配置（顶部 + 底部）----------

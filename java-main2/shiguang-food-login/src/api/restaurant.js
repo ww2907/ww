@@ -12,7 +12,7 @@ import { mockFallbackEnabled } from './authHeaders.js'
 
 import { MOCK_RESTAURANTS, enrichRestaurant } from './food.js'
 
-export const RESTAURANT_USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
+export const RESTAURANT_USE_MOCK = mockFallbackEnabled(import.meta.env.VITE_USE_MOCK)
 export const RESTAURANT_FALLBACK_MOCK = mockFallbackEnabled(import.meta.env.VITE_RESTAURANT_FALLBACK_MOCK)
 export const RESTAURANT_API_BASE = import.meta.env.VITE_API_BASE || '/api'
 export const RESTAURANT_ENDPOINTS = {

@@ -1,7 +1,7 @@
 # HANDOFF.md · 食光美食（外卖点单）项目交接说明
 
 > 用途：换机器 / 重装系统 / 隔一段时间再回来继续做时，让新会话（或新同学）5 分钟内接上上下文。
-> 最后更新：2026-11-23
+> 最后更新：2026-12-04（安全加固 + 店铺/菜品写实图片）
 > 姊妹文件：`AI-CONTINUE.md`（给 AI 的命令/契约/坑，**技术细节以它为准**）、`README.md`（门面）。
 
 ---
@@ -275,6 +275,12 @@ hover 质感、响应式（860/600/520/380 断点 + 安全区）。
 - **下单必须有收货地址**：`orders.address / receiver_name / receiver_phone` 是**快照**（不是外键），
   用户改/删地址不影响历史订单；`resolveAddress()` 找不到地址就抛业务异常，前端据此提示。
   新增下单入口时记得带 `addressId`，或确认该账号有地址（后端会自动取默认地址）。
+- **鉴权（2026-12-04 安全加固）**：除 `captcha/login/register/forgot/config`、`admin/login` 和 GET `/api/restaurants*`
+  外全部接口要求 `Authorization: Bearer <token>`；`/api/admin/**` 额外要求 `ADMIN` 角色。
+  限流 key 只用 `request.getRemoteAddr()`，**不读 X-Forwarded-For**（可伪造）。
+  dev 保留 `admin123` 演示口令且后台免验证码；生产 profile 必须注入 DB/CORS 环境变量，后台登录强制图片验证码。
+  退出调用 `POST /api/auth/logout` 让服务端 token 立即失效，前端本地有效期不得超过服务端 TTL。
+  下单/资料写入等写操作失败一律抛出，**禁止回退 mock 假装成功**（读接口回退仍保留）。
 - **唯一数据库文件**：`java-main2/shiguang_food.sql` 是数据库内容的唯一落点，内容为线上库原样 dump
   （不加工、不增删数据）。以后所有库结构/数据变更都直接改库并重新 dump 覆盖这个文件，**不另建备份或迁移 SQL**。
 - **7 张 `admin_*` 快照表（Navicat 可见，仅此用途）**：`admin_nav` / `admin_search` / `admin_recommend` /
@@ -289,7 +295,7 @@ hover 质感、响应式（860/600/520/380 断点 + 安全区）。
 **唯一清单在 `AI-CONTINUE.md` §8**（两份待办各自维护只会互相过期，2026-11-16 已合并）。
 
 人看的一句话版本：功能已齐，剩下的都是"可选优化"——Toast 统一、
-后台店铺公告、地址省市区级联、头像上传、接口鉴权（店铺起送价/配送费/营业状态已于 2026-11-23 上线）。后台分类已在 2026-11-18 统一到真实 `category`
+后台店铺公告、地址省市区级联、头像上传（接口鉴权已于 2026-12-04 完成安全加固，见 `AI-CONTINUE.md` §5/§8）。后台分类已在 2026-11-18 统一到真实 `category`
 （level/path 由后端维护、有引用时拒绝删除，`verify_category_crud.py` 14 项全 PASS；
 遗留表 `admin_category` 也已删除，现为 20 张表，含 7 张 `admin_*` 快照表、2 张聊天表与 1 张起送价流水表）。另外 `start-all.bat` 用的 `mvnw.cmd` 在本机有问题，
 需要实测一次，不行就改成调 `restart_backend.py`。

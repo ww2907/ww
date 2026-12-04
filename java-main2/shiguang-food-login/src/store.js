@@ -75,8 +75,10 @@ export const session = reactive(load())
  * @param {string} token    后端返回的 token
  * @param {boolean} remember 是否勾选"记住我"（影响有效期与用户名回填）
  */
-export function setSession(account, token, remember) {
-  const ttl = remember ? TTL_REMEMBER : TTL_DEFAULT
+export function setSession(account, token, remember, expiresIn) {
+  // 本地有效期不得超过服务端令牌 TTL，否则会出现「页面显示已登录、接口却 401」。
+  const serverTtl = Number(expiresIn) > 0 ? Number(expiresIn) * 1000 : TTL_DEFAULT
+  const ttl = Math.min(serverTtl, remember ? TTL_REMEMBER : TTL_DEFAULT)
   const loginAt = Date.now()
   session.account = account
   session.token = token

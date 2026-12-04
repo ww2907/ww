@@ -12,7 +12,7 @@ import { mockFallbackEnabled } from './authHeaders.js'
 // ============================================================
 
 // 是否使用本地模拟：除非显式设置 VITE_USE_MOCK=false，否则默认 true
-export const FOOD_USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
+export const FOOD_USE_MOCK = mockFallbackEnabled(import.meta.env.VITE_USE_MOCK)
 
 // 后端未实现餐厅接口时，是否回退到本地模拟数据（保证前端页面始终有内容）
 // 设为 false 则严格走真实后端，接口缺失会直接报错（便于联调阶段暴露问题）
