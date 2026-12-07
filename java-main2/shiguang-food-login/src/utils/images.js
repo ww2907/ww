@@ -12,6 +12,126 @@
 const PHOTO_BASE = '/images/'
 const photo = (slug) => `${PHOTO_BASE}${slug}.webp`
 
+/**
+ * 精确菜品映射（2026-12-07）：85 种基础菜品各有专属配图，避免不同菜显示同一张图。
+ * key 是去掉店铺前缀后的基础菜名，value 是 public/images 下的独立图片 slug。
+ * 每道基础菜都有唯一 slug（即使内容复用图库，文件名也独立，便于后续逐张替换）。
+ */
+const DISH_EXACT = [
+  ['招牌牛肉面', 'dish-beef-noodle'],
+  ['红油抄手', 'dish-chili-wonton'],
+  ['酸辣肥肠面', 'dish-beef-offal-noodle'],
+  ['卤香豆干', 'dish-dried-tofu'],
+  ['冰镇酸梅汤', 'dish-sour-plum-drink'],
+  ['鸡胸蔬菜沙拉', 'dish-chicken-salad'],
+  ['牛油果鸡蛋三明治', 'dish-avocado-sandwich'],
+  ['藜麦时蔬碗', 'dish-quinoa-bowl'],
+  ['烤时蔬卷', 'dish-veggie-wrap'],
+  ['鲜榨羽衣甘蓝汁', 'dish-kale-juice'],
+  ['现烤舒芙蕾', 'dish-souffle'],
+  ['海盐提拉米苏', 'dish-tiramisu'],
+  ['莓果千层', 'dish-mille-crepe'],
+  ['焦糖布丁', 'dish-caramel-pudding'],
+  ['芋泥啵啵杯', 'dish-taro-boba'],
+  ['深烘手冲单品', 'dish-pour-over'],
+  ['生椰拿铁', 'dish-coconut-latte'],
+  ['桂花乌龙拿铁', 'dish-osmanthus-latte'],
+  ['气泡美式', 'dish-americano'],
+  ['脏脏可可', 'dish-dirty-cocoa'],
+  ['麻辣牛油锅', 'dish-hotpot'],
+  ['鲜切黄喉', 'dish-beef-aorta'],
+  ['手打虾滑', 'dish-shrimp-paste'],
+  ['现炸酥肉', 'dish-fried-pork'],
+  ['红糖糍粑', 'dish-rice-cake'],
+  ['韩式雪花炸鸡', 'dish-fried-chicken'],
+  ['安格斯牛肉堡', 'dish-burger'],
+  ['黄金薯条', 'dish-fries'],
+  ['芝士薯泥', 'dish-mashed-potato'],
+  ['蜂蜜芥末鸡块', 'dish-chicken-nugget'],
+  ['鲜虾云吞面', 'dish-wonton-soup'],
+  ['老北京炸酱面', 'dish-zhajiang-noodle'],
+  ['鲜虾仁肠粉', 'dish-rice-roll'],
+  ['艇仔粥', 'dish-congee'],
+  ['萝卜牛杂', 'dish-beef-offal'],
+  ['草莓啵啵鲜奶茶', 'dish-strawberry-milk-tea'],
+  ['多肉葡萄', 'dish-grape-drink'],
+  ['茉莉奶绿', 'dish-jasmine-milk-tea'],
+  ['杨枝甘露', 'dish-mango-pomelo'],
+  ['柠檬冷萃', 'dish-lemon-cold-brew'],
+  ['番茄鸡蛋面', 'dish-tomato-egg-noodle'],
+  ['红油拌面', 'dish-oil-noodle'],
+  ['酸菜肉丝面', 'dish-pickled-noodle'],
+  ['葱油拌面', 'dish-scallion-noodle'],
+  ['红烧排骨面', 'dish-rib-noodle'],
+  ['三鲜馄饨', 'dish-wonton'],
+  ['炸酱面', 'dish-noodle-zhajiang'],
+  ['担担面', 'dish-dandan-noodle'],
+  ['阳春面', 'dish-yangchun-noodle'],
+  ['油泼面', 'dish-oil-splashed-noodle'],
+  ['雪菜肉丝面', 'dish-snow-veg-noodle'],
+  ['小笼汤包', 'dish-xiaolongbao'],
+  ['夏威夷披萨', 'dish-pizza'],
+  ['鸡肉卷', 'dish-chicken-wrap'],
+  ['香辣鸡翅', 'dish-chicken-wings'],
+  ['照烧鸡腿饭', 'dish-chicken-rice'],
+  ['冰镇可乐', 'dish-cola'],
+  ['双层芝士堡', 'dish-double-burger'],
+  ['墨西哥塔可', 'dish-taco'],
+  ['盐酥鸡', 'dish-salt-crispy-chicken'],
+  ['香草纸杯蛋糕', 'dish-cupcake'],
+  ['爆浆甜甜圈', 'dish-donut'],
+  ['黄油曲奇', 'dish-butter-cookie'],
+  ['巧克力熔岩', 'dish-choco-lava'],
+  ['苹果派', 'dish-apple-pie'],
+  ['大福团子', 'dish-daifuku'],
+  ['珍珠奶茶', 'dish-milk-tea'],
+  ['鲜榨橙汁', 'dish-orange-juice'],
+  ['桂花乌龙', 'dish-osmanthus-tea'],
+  ['椰子水', 'dish-coconut-water'],
+  ['黑糖波波', 'dish-brown-sugar-boba'],
+  ['白桃乌龙', 'dish-peach-oolong'],
+  ['三文鱼牛油果沙拉', 'dish-salmon-salad'],
+  ['全麦照烧卷', 'dish-teriyaki-wrap'],
+  ['南瓜浓汤', 'dish-pumpkin-soup'],
+  ['鹰嘴豆沙拉', 'dish-chickpea-salad'],
+  ['希腊酸奶杯', 'dish-greek-yogurt'],
+  ['能量碗', 'dish-energy-bowl'],
+  ['鲜切牛肉', 'dish-beef-slices'],
+  ['鸭肠', 'dish-duck-intestine'],
+  ['蔬菜拼盘', 'dish-veggie-platter'],
+  ['手工豆皮', 'dish-tofu-skin'],
+  ['鱼丸拼盘', 'dish-fishball-platter'],
+  ['宽粉', 'dish-wide-vermicelli']
+]
+
+// 店铺名前缀（从菜名里剥掉，取到基础菜名）
+const SHOP_PREFIXES = [
+  '老街口', '小满', '见一面', '煮意', '汤先生', '暖食', '晨光', '巷尾', '面香居', '北方味',
+  '饱饱', '大口', '急急', '饱嗝', '快乐', '薯叔', '炸物', '饱了', '嗨吃', '速达', '汉堡侠',
+  '甜心', '奶油', '莓好', '半糖', '糯糯', '焙焙', '小甜', '糖罐', '芋见', '暖糖',
+  '半杯', '柠夏', '椰岛', '煮茶', '鲜果', '慢茶', '青柚', '茶叔', '一杯', '柚见', '甘露',
+  '绿野', '轻氧', '纤纤', '每日', '鲜野', '素拾', '轻拌', '藜麦', '元气', '青蔬',
+  '巴蜀', '椒麻', '渝味', '锅气', '辣府', '红汤', '沸腾', '渝记', '椒香', '蜀大'
+]
+
+function stripShopPrefix(name) {
+  const s = String(name || '').trim()
+  for (const p of SHOP_PREFIXES) {
+    if (s.startsWith(p)) return s.slice(p.length)
+  }
+  return s
+}
+
+function exactDishPhoto(text) {
+  // 直接用完整名称匹配
+  const direct = DISH_EXACT.find(([name]) => name === text)
+  if (direct) return photo(direct[1])
+  // 去掉店铺前缀后再匹配
+  const base = stripShopPrefix(text)
+  const hit = DISH_EXACT.find(([name]) => name === base)
+  return hit ? photo(hit[1]) : ''
+}
+
 /** 顺序敏感：越具体的规则越靠前。slug 均对应 public/images 下实际存在的图 */
 const DISH_RULES = [
   // ---- 火锅 / 涮菜：有专属图的优先归位，其余用火锅图 ----
@@ -177,6 +297,11 @@ function toEmojiDataUri(emoji, kind, seed) {
 function photoFor(text, kind) {
   const s = String(text || '').trim()
   if (!s) return ''
+  // 菜品优先走精确映射（85 种基础菜各有专属图）
+  if (kind === 'dish') {
+    const exact = exactDishPhoto(s)
+    if (exact) return exact
+  }
   const rules = kind === 'shop' ? SHOP_RULES : DISH_RULES
   for (const [pattern, slug] of rules) {
     if (pattern.test(s)) return photo(slug)
@@ -219,6 +344,15 @@ function imageSrc(item, kind) {
   if (typeof explicit === 'string' && explicit.trim()) {
     const safe = normalizeLocalImage(explicit)
     if (safe) return safe
+  }
+
+  // 菜品：优先用菜名做精确匹配（避免 cat/desc 拼接干扰）
+  if (kind === 'dish') {
+    const dishName = item.dishName || item.name || ''
+    if (dishName) {
+      const exact = exactDishPhoto(dishName)
+      if (exact) return exact
+    }
   }
 
   const text = collectText(item, kind)

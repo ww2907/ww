@@ -209,7 +209,7 @@ CH="/c/Program Files (x86)/Google/Chrome/Application/chrome.exe"
       --virtual-time-budget=6000 --window-size=1280,1900 \
       --user-data-dir="C:\\Users\\Administrator\\AppData\\Local\\Temp\\ab_prof" \
       --screenshot="C:\\Users\\Administrator\\AppData\\Local\\Temp\\page.png" \
-      "http://192.168.68.31:5173/#/order/1"
+      "http://127.0.0.1:5173/#/order/1"
 ```
 
 - **必须加 `--no-sandbox`**（不加会静默挂起）+ **`--no-proxy-server`**（否则走代理打不开局域网地址）。
@@ -455,8 +455,8 @@ ALTER TABLE `dish` ADD `enabled` tinyint NOT NULL DEFAULT 1 COMMENT '上架状�
 - **删除保护**：有子分类 / 挂有菜品（`dish.category_id`）/ 挂有店铺（`restaurant.category_id`）一律拒绝，
   返回中文提示，避免删二级业态后子树和菜品变孤儿。
 - `uk_cat_parent_name(parent_id,name)` 唯一键：同名自动加 ` 2/3…` 后缀，后缀长度按 `varchar(32)` 截断。
-- 验收脚本 `python verify_category_crud.py`（在 `springBootTest/`，需后端已在 192.168.68.31:8081 跑着；
-  脚本会先探测 `127.0.0.1` 再回退局域网 IP）：14 项全 PASS，覆盖新增/移动/子树 path 级联/非法移动/
+- 验收脚本 `python verify_category_crud.py`（在 `springBootTest/`，需后端已在 127.0.0.1:8081 跑着；
+  脚本默认探测 `127.0.0.1`，要测局域网地址可在脚本 `HOSTS` 里追加）：14 项全 PASS，覆盖新增/移动/子树 path 级联/非法移动/
   删除保护/重名/清理，临时分类按 id 精确删除。跑完 `SELECT COUNT(*) FROM category` 应回到 25。
 - 遗留表清理（同日收尾）：`admin_category`（25 条）与误留在全量 SQL 里的 `admin_dish`（0 条）均已从
   `shiguang_food.sql` 与线上库删除，代码零引用。旧表数据可从 git 历史
@@ -553,7 +553,7 @@ chat_message      : id, conversation_id, sender_type('user'/'merchant'), sender_
 ```bash
 "/c/Program Files (x86)/Google/Chrome/Application/chrome.exe" --headless=new --no-sandbox --disable-gpu \
   --no-proxy-server --enable-logging=stderr --log-level=0 --virtual-time-budget=8000 \
-  --dump-dom "http://192.168.68.31:5173/#/login" 2>&1 | grep -i "CONSOLE.*\(error\|uncaught\)"
+  --dump-dom "http://127.0.0.1:5173/#/login" 2>&1 | grep -i "CONSOLE.*\(error\|uncaught\)"
 ```
 
 `--dump-dom` 输出 `id="app"></div>`（空）即 JS 没跑起来，与后端/数据库无关。

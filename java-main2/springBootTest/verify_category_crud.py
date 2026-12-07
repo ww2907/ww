@@ -12,8 +12,8 @@ import urllib.request
 
 PORT = "8081"
 BASE = "http://127.0.0.1:%s" % PORT
-# 后端 dev 配置绑定局域网 IP，localhost 不监听；两处都试，谁通用谁
-HOSTS = ["127.0.0.1", "192.168.68.31"]
+# 后端 dev 默认只监听 127.0.0.1；需要测局域网地址时在这里追加
+HOSTS = ["127.0.0.1"]
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 PROJ = os.path.dirname(os.path.abspath(__file__))
 CREATED = []
