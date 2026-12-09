@@ -3,7 +3,7 @@
 > 只给 AI 读：纯事实、命令、契约、约束，不含叙事。人看的版本见 `HANDOFF.md`，项目门面见 `README.md`。
 > **全项目只保留这三份 md**（2026-11-16 已把原 `AI-启动必读.md`、`沙箱联调手册.md` 合并进本文件，
 > 不要再新建平行文档，否则同一份命令会被抄成四份、然后各自过期）。
-> 最近更新：2026-12-04（安全加固：鉴权白名单收窄、限流 IP 不可伪造、后台登录验证码、登出失效、写操作禁止 mock 假成功；店铺/菜品图片改为本地写实照片）。
+> 最近更新：2026-12-09（店铺图片按店名 70 家一一对应，从免费图库挑图，每店独立 slug；无贴切图时按名字生成覆盖同名文件）。
 
 ## 0. 开工前 3 步
 
@@ -15,7 +15,7 @@
 |---|---|
 | 项目根 | `D:\workSpace\ww\java-main2`（git 仓库根在 `D:\workSpace\ww`） |
 | 前端 | `shiguang-food-login`（Vue 3.4 + Vite 5.4 + vue-router 4，依赖仅 axios/vue/vue-router） |
-| 图片资源 | `shiguang-food-login/public/images/*.webp`：52 张免费图库美食照（Wikimedia Commons / Unsplash CC 授权，720×720，已提亮增艳，共约 4.3MB）。`src/utils/images.js` 按具体菜名（牛肉面/抄手/炸鸡/奶茶/舒芙蕾/芋泥/千层…）与店铺品类映射到实际存在的图，52 张图全部被规则使用、无闲置；外链仍被白名单拒绝；无名称时按哈希兜底，不再出现 emoji 占位图。不要改回 AI 生成的暗调写实照片——用户明确要明亮鲜艳的外卖菜单风 |
+| 图片资源 | `shiguang-food-login/public/images/*.webp`：免费图库美食照（Wikimedia Commons / Unsplash CC 授权，720×720，已提亮增艳，明亮外卖菜单风）。`src/utils/images.js` 两张精确表：`DISH_EXACT` 85 种基础菜（2026-12-07）、`SHOP_EXACT` 70 家店（2026-12-09）。店铺每家独立 `shop-<拼音>.webp`，**先在图库里挑最贴切的图复制成独立 slug**，图库没有贴切图时再按店名生成、直接覆盖同名 slug 即可（`make_shop_images.py` 的映射表是清单）。精确表优先于关键词规则 `SHOP_RULES`/`DISH_RULES`，最后哈希兜底；外链仍被白名单拒绝。不要改回 AI 生成的暗调写实照片——用户明确要明亮鲜艳的外卖菜单风 |
 | 后端 | `springBootTest`（Spring Boot 3.4.5 + MyBatis-Plus 3.5.9 + MySQL 8，Java 17） |
 | 后端包名 | `com.fenglin.springboottest`，启动类 `SpringBootTestApplication` |
 | 数据库 | `shiguang_food` @ `127.0.0.1:3306`，root / 123456，profile=`dev`；20 张表（13 业务 + 7 `admin_*`，其中 7 张 admin_* 是 Navicat 可见快照表，见 §6 末；新增 `chat_conversation` / `chat_message` / `restaurant_min_order_log`） |

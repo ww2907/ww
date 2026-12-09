@@ -13,6 +13,84 @@ const PHOTO_BASE = '/images/'
 const photo = (slug) => `${PHOTO_BASE}${slug}.webp`
 
 /**
+ * 精确店铺映射（2026-12-09）：70 家店各有专属配图，按店名从免费图库挑最贴切的图，
+ * 每家店一个独立 slug；图库里没有贴切图时再按名字生成新图（生成图直接覆盖同名 slug 即可）。
+ * 顺序与数据库 restaurant.id 1~70 一致，slug 用拼音+品类，便于后续逐张替换。
+ */
+const SHOP_EXACT = [
+  ['巷子口牛肉面', 'shop-xiangzikou-beef-noodle'],
+  ['麦奇轻食沙拉', 'shop-maiqi-salad'],
+  ['糖潮甜品铺', 'shop-tangchao-dessert'],
+  ['拾光咖啡', 'shop-shiguang-coffee'],
+  ['老成都火锅', 'shop-laochengdu-hotpot'],
+  ['脆脆炸鸡铺', 'shop-cuicui-fried-chicken'],
+  ['阿婆云吞面', 'shop-apo-wonton'],
+  ['莓日茶研', 'shop-meiri-tea'],
+  ['老街口面馆', 'shop-laojiekou-noodle'],
+  ['小满面馆', 'shop-xiaoman-noodle'],
+  ['见一面面馆', 'shop-jian-yimian-noodle'],
+  ['煮意面馆', 'shop-zhuyi-noodle'],
+  ['汤先生面馆', 'shop-tangxiansheng-noodle'],
+  ['暖食面馆', 'shop-nuanshi-noodle'],
+  ['晨光面馆', 'shop-chenguang-noodle'],
+  ['巷尾面馆', 'shop-xiangwei-noodle'],
+  ['面香居面馆', 'shop-mianxiangju-noodle'],
+  ['北方味面馆', 'shop-beifangwei-noodle'],
+  ['饱饱快餐', 'shop-baobao-fastfood'],
+  ['大口快餐', 'shop-dakou-fastfood'],
+  ['急急快餐', 'shop-jiji-fastfood'],
+  ['饱嗝快餐', 'shop-baoge-fastfood'],
+  ['快乐快餐', 'shop-kuaile-fastfood'],
+  ['薯叔快餐', 'shop-shushu-fastfood'],
+  ['炸物快餐', 'shop-zhawu-fastfood'],
+  ['饱了快餐', 'shop-baole-fastfood'],
+  ['嗨吃快餐', 'shop-haichi-fastfood'],
+  ['速达快餐', 'shop-suda-fastfood'],
+  ['汉堡侠快餐', 'shop-hanbaoxia-fastfood'],
+  ['甜心甜品', 'shop-tianxin-dessert'],
+  ['奶油甜品', 'shop-naiyou-dessert'],
+  ['莓好甜品', 'shop-meihao-dessert'],
+  ['半糖甜品', 'shop-bantang-dessert'],
+  ['糯糯甜品', 'shop-nuonuo-dessert'],
+  ['焙焙甜品', 'shop-beibei-dessert'],
+  ['小甜甜品', 'shop-xiaotian-dessert'],
+  ['糖罐甜品', 'shop-tangguan-dessert'],
+  ['芋见甜品', 'shop-yujian-dessert'],
+  ['暖糖甜品', 'shop-nuantang-dessert'],
+  ['半杯茶饮', 'shop-banbei-tea'],
+  ['柠夏茶饮', 'shop-ningxia-tea'],
+  ['椰岛茶饮', 'shop-yedao-tea'],
+  ['煮茶茶饮', 'shop-zhucha-tea'],
+  ['鲜果茶饮', 'shop-xianguo-tea'],
+  ['慢茶茶饮', 'shop-mancha-tea'],
+  ['青柚茶饮', 'shop-qingyou-tea'],
+  ['茶叔茶饮', 'shop-chashu-tea'],
+  ['一杯茶饮', 'shop-yibei-tea'],
+  ['柚见茶饮', 'shop-youjian-tea'],
+  ['甘露茶饮', 'shop-ganlu-tea'],
+  ['绿野轻食', 'shop-lvye-light'],
+  ['轻氧轻食', 'shop-qingyang-light'],
+  ['纤纤轻食', 'shop-xianxian-light'],
+  ['每日轻食', 'shop-meiri-light'],
+  ['鲜野轻食', 'shop-xianye-light'],
+  ['素拾轻食', 'shop-sushi-light'],
+  ['轻拌轻食', 'shop-qingban-light'],
+  ['藜麦轻食', 'shop-limai-light'],
+  ['元气轻食', 'shop-yuanqi-light'],
+  ['青蔬轻食', 'shop-qingshu-light'],
+  ['巴蜀火锅', 'shop-bashu-hotpot'],
+  ['椒麻火锅', 'shop-jiaoma-hotpot'],
+  ['渝味火锅', 'shop-yuwei-hotpot'],
+  ['锅气火锅', 'shop-guoqi-hotpot'],
+  ['辣府火锅', 'shop-lafu-hotpot'],
+  ['红汤火锅', 'shop-hongtang-hotpot'],
+  ['沸腾火锅', 'shop-feiteng-hotpot'],
+  ['渝记火锅', 'shop-yuji-hotpot'],
+  ['椒香火锅', 'shop-jiaoxiang-hotpot'],
+  ['蜀大火锅', 'shop-shuda-hotpot']
+]
+
+/**
  * 精确菜品映射（2026-12-07）：85 种基础菜品各有专属配图，避免不同菜显示同一张图。
  * key 是去掉店铺前缀后的基础菜名，value 是 public/images 下的独立图片 slug。
  * 每道基础菜都有唯一 slug（即使内容复用图库，文件名也独立，便于后续逐张替换）。
@@ -129,6 +207,11 @@ function exactDishPhoto(text) {
   // 去掉店铺前缀后再匹配
   const base = stripShopPrefix(text)
   const hit = DISH_EXACT.find(([name]) => name === base)
+  return hit ? photo(hit[1]) : ''
+}
+
+function exactShopPhoto(text) {
+  const hit = SHOP_EXACT.find(([name]) => name === text)
   return hit ? photo(hit[1]) : ''
 }
 
@@ -297,8 +380,11 @@ function toEmojiDataUri(emoji, kind, seed) {
 function photoFor(text, kind) {
   const s = String(text || '').trim()
   if (!s) return ''
-  // 菜品优先走精确映射（85 种基础菜各有专属图）
-  if (kind === 'dish') {
+  // 精确映射优先：店铺 70 家 / 菜品 85 种基础菜各有专属图
+  if (kind === 'shop') {
+    const exact = exactShopPhoto(s)
+    if (exact) return exact
+  } else {
     const exact = exactDishPhoto(s)
     if (exact) return exact
   }
@@ -351,6 +437,15 @@ function imageSrc(item, kind) {
     const dishName = item.dishName || item.name || ''
     if (dishName) {
       const exact = exactDishPhoto(dishName)
+      if (exact) return exact
+    }
+  }
+
+  // 店铺：优先用店名做精确匹配（避免 cat/desc 拼接干扰）
+  if (kind === 'shop') {
+    const shopName = item.restaurantName || item.shopName || item.name || ''
+    if (shopName) {
+      const exact = exactShopPhoto(String(shopName).trim())
       if (exact) return exact
     }
   }
