@@ -1,10 +1,11 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getRestaurantDetail } from '../api/restaurant.js'
 import { cart } from '../store/cart.js'
 import { toast } from '../composables/useToast.js'
 import { useShellNav } from '../composables/useShellNav.js'
+import { useGoBack } from '../composables/useGoBack.js'
 import { dishImage, shopImage } from '../utils/images.js'
 import AppHeader from '../components/layout/AppHeader.vue'
 import DishPopup from '../components/DishPopup.vue'
@@ -18,6 +19,14 @@ const { account, showAdmin, goAdmin, logout } = useShellNav('home')
 const store = ref(null)
 const loading = ref(true)
 const errMsg = ref('')
+
+// 从搜索结果点菜品进来时，route.query.dish 指定要定位高亮的菜名
+const targetDish = computed(() => {
+  const q = route.query.dish
+  return typeof q === 'string' && q.trim() ? q.trim() : ''
+})
+const highlightedDish = ref('')
+let highlightTimer = null
 
 // 购物车（共享 store，按店铺维度）
 const rid = computed(() => route.params.id)
@@ -72,9 +81,8 @@ function goOrder() {
   router.push('/order/' + rid.value)
 }
 
-function goBack() {
-  router.push('/home')
-}
+// 返回上一级：从首页/美食页进来就回首页/美食页；没有上一级时回首页
+const { goBack } = useGoBack('/home')
 
 // 评分星条
 function starStr(n) {
@@ -89,7 +97,30 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+  // 带 dish 参数进来：等 DOM 渲染后滚动到该菜并短暂高亮
+  if (targetDish.value && store.value) {
+    await nextTick()
+    locateDish(targetDish.value)
+  }
 })
+
+// 滚动到指定菜品并高亮 2.4s（菜单项用 data-dish 标记）
+function locateDish(name) {
+  const nodes = document.querySelectorAll('.menu .dish[data-dish]')
+  let hit = null
+  for (const el of nodes) {
+    if (el.getAttribute('data-dish') === name) { hit = el; break }
+  }
+  if (!hit) return
+  highlightedDish.value = name
+  try {
+    hit.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  } catch (e) { /* 老浏览器不支持平滑滚动时忽略 */ }
+  clearTimeout(highlightTimer)
+  highlightTimer = setTimeout(() => { highlightedDish.value = '' }, 2400)
+}
+
+onUnmounted(() => clearTimeout(highlightTimer))
 </script>
 
 <template>
@@ -152,7 +183,14 @@ onMounted(async () => {
           <span class="count">{{ store.menu.length }} 道</span>
         </div>
         <ul class="menu">
-          <li class="dish" v-for="d in store.menu" :key="d.id" @click="openDish(d)">
+          <li
+            class="dish"
+            :class="{ 'dish-located': highlightedDish && d.name === highlightedDish }"
+            :data-dish="d.name"
+            v-for="d in store.menu"
+            :key="d.id"
+            @click="openDish(d)"
+          >
             <img class="dish-emoji" :src="dishImage(d)" :alt="d.name" loading="lazy" />
             <div class="dish-main">
               <div class="dish-name">{{ d.name }}</div>
@@ -363,6 +401,13 @@ onMounted(async () => {
   cursor: pointer; transition: box-shadow 0.15s, transform 0.15s;
 }
 .dish:hover { box-shadow: 0 10px 22px rgba(0, 150, 136, 0.16); transform: translateY(-1px); }
+/* 从搜索结果点菜品进来：短暂高亮定位到的那道菜 */
+.dish.dish-located {
+  border-color: #ff9f43;
+  box-shadow: 0 0 0 2px rgba(255, 159, 67, 0.45), 0 12px 26px rgba(255, 159, 67, 0.22);
+  background: #fffaf3;
+  transform: translateY(-2px);
+}
 .dish-emoji {
   width: 76px; height: 64px; flex: none; border-radius: 13px;
   object-fit: cover; background: #eef4f3;

@@ -2,9 +2,9 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { getFoodList, getCategoryTree, sortRestaurants } from '../api/food.js'
-import { getSearchSuggestions } from '../api/restaurant.js'
+import { getGroupedSearch } from '../api/restaurant.js'
 import { useShellNav } from '../composables/useShellNav.js'
-import { shopImage } from '../utils/images.js'
+import { shopImage, dishImage } from '../utils/images.js'
 import { toast } from '../composables/useToast.js'
 import AppHeader from '../components/layout/AppHeader.vue'
 import AppNav from '../components/layout/AppNav.vue'
@@ -58,24 +58,38 @@ const sortOptions = [
 ]
 
 const restaurants = ref([])
+// 分组搜索结果：店铺带着命中菜品（有 keyword 时使用）
+const groupedResults = ref([])
 
 // 排序统一交给 api/food.js 的 sortRestaurants（与后端 applySort 同口径）：
 // 真实模式下后端已排好序，这里再算一遍结果不变，保证 mock/真实两种模式表现一致。
 const sorted = computed(() => sortRestaurants(restaurants.value, sortBy.value, 'asc'))
+const sortedGroups = computed(() => sortRestaurants(groupedResults.value, sortBy.value, 'asc'))
+// 有关键词时走"店铺 + 菜品"分组视图
+const isSearching = computed(() => !!keyword.value.trim())
 
 async function loadList() {
   loading.value = true
   try {
-    const data = await getFoodList({
-      keyword: keyword.value,
-      categoryId: activeCatId.value,
-      sort: sortBy.value,
-      order: 'asc'
-    })
-    restaurants.value = Array.isArray(data) ? data : []
+    if (isSearching.value) {
+      // 搜索模式：店铺带着命中菜品一起返回，菜品在店铺下一层
+      const data = await getGroupedSearch(keyword.value.trim(), { shopLimit: 24, dishLimit: 6 })
+      groupedResults.value = Array.isArray(data) ? data : []
+      restaurants.value = []
+    } else {
+      groupedResults.value = []
+      const data = await getFoodList({
+        keyword: keyword.value,
+        categoryId: activeCatId.value,
+        sort: sortBy.value,
+        order: 'asc'
+      })
+      restaurants.value = Array.isArray(data) ? data : []
+    }
   } catch (e) {
     toast(e.message || '加载失败，请稍后重试', 'error')
     restaurants.value = []
+    groupedResults.value = []
   } finally {
     loading.value = false
   }
@@ -161,7 +175,8 @@ async function fetchSuggest() {
   }
   loadingSuggest.value = true
   try {
-    suggestions.value = await getSearchSuggestions(k, 8)
+    // 分组联想：店铺为父、命中菜品为子
+    suggestions.value = await getGroupedSearch(k, { shopLimit: 6, dishLimit: 4 })
   } catch (e) {
     suggestions.value = []
   } finally {
@@ -169,13 +184,19 @@ async function fetchSuggest() {
   }
 }
 function onSelectSuggestion(s) {
-  // 店铺 / 菜品都跳转到对应店铺详情（菜品归属店铺）
-  router.push('/restaurant/' + s.id)
+  // 店铺 / 菜品都跳转到对应店铺详情（菜品归属店铺）；菜品带 dishName 供进店后定位
+  const query = s.dishName ? { dish: s.dishName } : {}
+  router.push({ path: '/restaurant/' + s.id, query })
 }
 
 // ---------- 点击进入店铺详情 ----------
 function openDetail(r) {
   router.push('/restaurant/' + (r.id || r.name))
+}
+// 搜索结果里点菜品：进该店详情并带菜品名，自动定位高亮这道菜
+function openDish(g, d) {
+  const id = d.restaurantId != null ? d.restaurantId : g.id
+  router.push({ path: '/restaurant/' + id, query: { dish: d.name } })
 }
 function onOrder(r) {
   // 卡片「下单」→ 一律走购物车：车里已有这家的菜就直接去结算页，否则去店铺页挑菜
@@ -232,8 +253,9 @@ watch(
       v-model="keyword"
       :suggestions="suggestions"
       :loading-suggest="loadingSuggest"
+      :grouped="true"
       placeholder="在美食页内搜索店名、菜品或口味…"
-      hint="🔎 输入关键字即时联想，也能与分类 / 排序叠加使用。"
+      hint="🔎 输入关键字即时联想，店铺下会列出它家的菜品。"
       @input="onInput"
       @search="onSearch"
       @clear="clearSearch"
@@ -299,8 +321,8 @@ watch(
     <!-- 店铺列表 -->
     <section class="sh-block">
       <div class="sh-block-head">
-        <h2>{{ listTitle }}</h2>
-        <span class="sh-count">{{ loading ? '加载中…' : sorted.length + ' 家' }}</span>
+        <h2>{{ isSearching ? `搜索「${keyword.trim()}」` : listTitle }}</h2>
+        <span class="sh-count">{{ loading ? '加载中…' : (isSearching ? sortedGroups.length : sorted.length) + ' 家' }}</span>
       </div>
 
       <!-- 加载态 -->
@@ -309,8 +331,41 @@ watch(
       </div>
 
       <!-- 搜索无结果空态 -->
-      <div v-else-if="sorted.length === 0 && keyword.trim()">
-        <EmptyState type="search" title="没有找到相关店铺" :desc="`没有找到「${keyword.trim()}」相关的店铺或菜品，换个关键词，或清除搜索 / 切换分类再试试～`" />
+      <div v-else-if="isSearching && sortedGroups.length === 0">
+        <EmptyState type="search" title="没有找到相关店铺或菜品" :desc="`没有找到「${keyword.trim()}」相关的店铺或菜品，换个关键词，或清除搜索 / 切换分类再试试～`" />
+      </div>
+
+      <!-- 搜索模式：店铺为父卡片，命中菜品列在店铺下一层 -->
+      <div v-else-if="isSearching" class="search-groups">
+        <article v-for="g in sortedGroups" :key="'g-' + g.id" class="group-card">
+          <!-- 店铺父行 -->
+          <div class="group-shop" @click="openDetail(g)">
+            <img class="group-shop-img" :src="shopImage(g)" :alt="g.name" loading="lazy" />
+            <div class="group-shop-main">
+              <div class="group-shop-title">
+                <h3 class="group-shop-name">{{ g.name }}</h3>
+                <span class="cat-badge">{{ g.cat }}</span>
+                <span class="open-badge" :class="g.openStatus === 0 ? 'closed' : 'open'">{{ g.openStatus === 0 ? '已打烊' : '营业中' }}</span>
+              </div>
+              <p class="group-shop-desc">{{ g.desc }}</p>
+              <div class="group-shop-meta">
+                <span>⭐ {{ g.rating }}</span><span>📍 {{ g.distance }}</span><span>💰 人均 ¥{{ g.price }}</span>
+              </div>
+            </div>
+            <button class="order-btn" :disabled="g.openStatus === 0" @click.stop="onOrder(g)">{{ g.openStatus === 0 ? '已打烊' : '下单' }}</button>
+          </div>
+          <!-- 菜品子层：点菜品进店铺详情并定位 -->
+          <ul v-if="g.dishes && g.dishes.length" class="group-dishes">
+            <li v-for="(d, di) in g.dishes" :key="'d-' + di" class="group-dish" @click="openDish(g, d)">
+              <img class="group-dish-img" :src="dishImage(d)" :alt="d.name" loading="lazy" />
+              <span class="group-dish-info">
+                <span class="group-dish-name">{{ d.name }}</span>
+                <span class="group-dish-desc">{{ d.desc }}</span>
+              </span>
+              <span class="group-dish-price">¥{{ d.price }}</span>
+              </li>
+            </ul>
+          </article>
       </div>
 
       <!-- 分类空态 -->
@@ -318,7 +373,7 @@ watch(
         <EmptyState type="food" title="这个分类暂时空空如也" desc="换个分类或搜索关键字，发现更多好店～" />
       </div>
 
-      <!-- 列表 -->
+      <!-- 无关键词：原店铺列表 -->
       <div v-else class="sh-grid">
         <article class="sh-tile is-click card" v-for="r in sorted" :key="r.id || r.name" :class="{ closed: r.openStatus === 0 }" @click="openDetail(r)">
           <div class="card-top">
@@ -472,4 +527,58 @@ watch(
 .order-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 9px 18px rgba(0, 150, 136, 0.5); }
 .order-btn:active:not(:disabled) { transform: translateY(0); }
 .order-btn:disabled { opacity: 0.65; cursor: default; }
+
+/* ===== 搜索分组：店铺为父卡片，命中菜品在下一层 ===== */
+.search-groups { display: flex; flex-direction: column; gap: 14px; }
+.group-card {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: 0 6px 18px rgba(0, 150, 136, 0.08);
+}
+.group-shop { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.group-shop-img {
+  width: 68px; height: 62px; flex: none; border-radius: 12px;
+  object-fit: cover; background: #eef4f3;
+}
+.group-shop-main { flex: 1; min-width: 0; }
+.group-shop-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.group-shop-name { font-size: 15px; font-weight: 800; color: var(--ink); }
+.group-shop-desc { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+.group-shop-meta { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.group-shop-meta span { font-weight: 700; }
+.group-shop .order-btn { flex: none; }
+
+/* 菜品子层：左侧留白 + 竖线，视觉上从属于店铺 */
+.group-dishes {
+  list-style: none;
+  margin: 10px 0 2px 14px;
+  padding: 6px 0 2px 14px;
+  border-left: 2px solid rgba(0, 184, 148, 0.3);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.group-dish {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 8px; border-radius: 10px; cursor: pointer;
+  transition: background 0.12s;
+}
+.group-dish:hover { background: rgba(255, 160, 60, 0.1); }
+.group-dish-img {
+  width: 46px; height: 40px; flex: none; border-radius: 9px;
+  object-fit: cover; background: #eef4f3;
+}
+.group-dish-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.group-dish-name { font-size: 13px; font-weight: 800; color: var(--ink); }
+.group-dish-desc {
+  font-size: 11px; color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.group-dish-price { flex: none; font-size: 13px; font-weight: 800; color: #e8730c; }
+
+@media (max-width: 560px) {
+  .group-shop { flex-wrap: wrap; }
+  .group-shop-img { width: 56px; height: 52px; }
+  .group-shop .order-btn { width: 100%; margin-top: 4px; }
+}
 </style>

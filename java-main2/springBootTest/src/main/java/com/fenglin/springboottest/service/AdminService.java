@@ -855,9 +855,10 @@ public class AdminService implements CommandLineRunner {
             target.setNickname(nickname);
         }
         if (u.getAvatar() != null) {
+            // 头像支持 emoji 或自定义图片（data:image/...;base64），上限按压缩后体积放宽
             String avatar = u.getAvatar().trim();
-            if (avatar.length() > 16) {
-                throw new BusinessException("头像不能超过 16 个字符");
+            if (avatar.length() > 200000) {
+                throw new BusinessException("头像图片过大，请重新上传");
             }
             target.setAvatar(avatar);
         }

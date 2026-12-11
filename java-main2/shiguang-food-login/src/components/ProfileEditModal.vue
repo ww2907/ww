@@ -1,15 +1,45 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { getProfile, saveProfile, AVATAR_OPTIONS } from '../store/profile.js'
+import { isImageAvatar, avatarText, fileToAvatarDataUrl } from '../utils/avatar.js'
+import { session } from '../store.js'
+import { parseDiyConfig, loadDiyCache, saveDiyCache, saveBannerDiy } from '../utils/avatarDiy.js'
+import AvatarDiyModal from './AvatarDiyModal.vue'
 
 const props = defineProps({
   show: { type: Boolean, default: false }
 })
-const emit = defineEmits(['close', 'saved'])
+const emit = defineEmits(['close', 'saved', 'diy-applied'])
 
 const profile = getProfile()
 const saving = ref(false)
 const errorMsg = ref('')
+const uploading = ref(false)
+const fileInput = ref(null)
+
+// DIY 捏脸弹窗：当前搭配优先取头像内嵌配置，其次取本地缓存，最后默认
+const diyShow = ref(false)
+const diyConfig = ref(null)
+function openDiy() {
+  const fromAvatar = parseDiyConfig(form.value.avatar)
+  diyConfig.value = fromAvatar || loadDiyCache(session.account)
+  diyShow.value = true
+}
+// 仅作为形象：不改头像，只存横幅配置（头像仍由用户在资料弹窗自行决定保存）
+function onDiyApply({ config }) {
+  saveDiyCache(session.account, config)
+  saveBannerDiy(session.account, config)
+  diyShow.value = false
+  emit('diy-applied', config)
+}
+// 设为头像：写入表单头像（点资料弹窗「保存」后落库），同时存横幅配置
+function onDiyApplyAsAvatar({ avatar, config }) {
+  form.value.avatar = avatar
+  saveDiyCache(session.account, config)
+  saveBannerDiy(session.account, config)
+  diyShow.value = false
+  emit('diy-applied', config)
+}
 
 const form = ref({
   nickname: '',
@@ -43,6 +73,23 @@ function useTextAvatar() {
   form.value.avatar = ''
 }
 
+// 选择本地图片：压缩成正方形 data URL 作为头像。取消保存不会影响已保存的头像。
+async function onAvatarFileChange(e) {
+  const file = e.target.files && e.target.files[0]
+  // 允许重复选择同一文件
+  e.target.value = ''
+  if (!file) return
+  uploading.value = true
+  errorMsg.value = ''
+  try {
+    form.value.avatar = await fileToAvatarDataUrl(file)
+  } catch (err) {
+    errorMsg.value = err.message || '图片处理失败'
+  } finally {
+    uploading.value = false
+  }
+}
+
 // 保存：本地立即生效 + 提交后端（PUT /api/users/profile）
 async function save() {
   if (saving.value) return
@@ -74,20 +121,36 @@ async function save() {
           <button class="pe-close" @click="emit('close')" title="关闭">✕</button>
           <h3 class="pe-title">编辑资料</h3>
 
-          <!-- 头像修改 -->
+          <!-- 头像修改：支持上传自定义图片 + 预设表情 + 文字头像 -->
           <div class="pe-avatar-block">
             <div class="pe-avatar-preview">
-              {{ form.avatar || (form.nickname || '美').charAt(0).toUpperCase() }}
+              <img v-if="isImageAvatar(form.avatar)" :src="form.avatar" alt="头像预览" />
+              <span v-else>{{ avatarText(form.avatar, form.nickname) }}</span>
             </div>
-            <div class="pe-avatar-options">
-              <button
-                v-for="a in AVATAR_OPTIONS"
-                :key="a"
-                class="pe-avatar-opt"
-                :class="{ active: form.avatar === a }"
-                @click="pickAvatar(a)"
-              >{{ a }}</button>
-              <button class="pe-avatar-opt text" :class="{ active: !form.avatar }" @click="useTextAvatar">字</button>
+            <div class="pe-avatar-right">
+              <div class="pe-avatar-options">
+                <button
+                  v-for="a in AVATAR_OPTIONS"
+                  :key="a"
+                  class="pe-avatar-opt"
+                  :class="{ active: form.avatar === a }"
+                  @click="pickAvatar(a)"
+                >{{ a }}</button>
+                <button class="pe-avatar-opt text" :class="{ active: !form.avatar }" @click="useTextAvatar">字</button>
+              </div>
+              <div class="pe-avatar-actions">
+                <button class="pe-upload pe-diy" @click="openDiy">🎨 DIY 捏脸</button>
+                <button class="pe-upload" :disabled="uploading" @click="fileInput && fileInput.click()">
+                  {{ uploading ? '处理中…' : '⬆️ 上传图片' }}
+                </button>
+              </div>
+              <input
+                ref="fileInput"
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                class="pe-file-input"
+                @change="onAvatarFileChange"
+              />
             </div>
           </div>
 
@@ -127,6 +190,17 @@ async function save() {
       </transition>
     </div>
   </transition>
+
+  <!-- DIY 捏脸弹窗（叠在资料弹窗之上） -->
+  <AvatarDiyModal
+    :show="diyShow"
+    :config="diyConfig"
+    :account="session.account"
+    :is-avatar-diy="!!parseDiyConfig(form.avatar)"
+    @close="diyShow = false"
+    @apply="onDiyApply"
+    @apply-as-avatar="onDiyApplyAsAvatar"
+  />
 </template>
 
 <style scoped>
@@ -150,11 +224,28 @@ async function save() {
 
 .pe-avatar-block { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
 .pe-avatar-preview {
-  width: 64px; height: 64px; flex: none; border-radius: 50%;
+  width: 64px; height: 64px; flex: none; border-radius: 50%; overflow: hidden;
   background: linear-gradient(135deg, var(--teal), var(--cyan)); color: #fff;
   font-weight: 900; font-size: 28px; display: grid; place-items: center;
 }
-.pe-avatar-options { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; flex: 1; }
+.pe-avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
+.pe-avatar-right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.pe-avatar-options { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; }
+.pe-upload {
+  border: 1px dashed var(--teal); background: rgba(0, 184, 148, 0.06);
+  color: var(--deep); font-weight: 800; font-size: 12px; font-family: inherit;
+  padding: 7px 10px; border-radius: 10px; cursor: pointer; transition: background 0.15s;
+}
+.pe-upload:hover:not(:disabled) { background: rgba(0, 184, 148, 0.16); }
+.pe-upload:disabled { opacity: 0.6; cursor: default; }
+.pe-avatar-actions { display: flex; gap: 8px; }
+.pe-avatar-actions .pe-upload { flex: 1; }
+.pe-upload.pe-diy {
+  background: linear-gradient(135deg, var(--teal), var(--cyan));
+  color: #fff; border-color: transparent;
+}
+.pe-upload.pe-diy:hover { filter: brightness(1.06); background: linear-gradient(135deg, var(--teal), var(--cyan)); }
+.pe-file-input { display: none; }
 .pe-avatar-opt {
   width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line);
   background: #fff; cursor: pointer; font-size: 18px; line-height: 1;

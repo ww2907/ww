@@ -8,6 +8,7 @@ import {
   removeUserAddress
 } from '../../api/admin.js'
 import { AVATAR_OPTIONS } from '../../store/profile.js'
+import { isImageAvatar, avatarText, fileToAvatarDataUrl } from '../../utils/avatar.js'
 
 const users = ref([])
 const loading = ref(false)
@@ -56,7 +57,24 @@ onMounted(load)
 onUnmounted(() => clearTimeout(toastTimer))
 
 function avatarOf(u) {
-  return u.avatar || (u.nickname || u.account || '美').charAt(0).toUpperCase()
+  return avatarText(u.avatar, u.nickname || u.account)
+}
+
+// 后台编辑用户头像：同样支持上传自定义图片
+const uploadingAvatar = ref(false)
+const avatarFileInput = ref(null)
+async function onAvatarFileChange(e) {
+  const file = e.target.files && e.target.files[0]
+  e.target.value = ''
+  if (!file) return
+  uploadingAvatar.value = true
+  try {
+    form.value.avatar = await fileToAvatarDataUrl(file)
+  } catch (err) {
+    showToast(err.message || '图片处理失败')
+  } finally {
+    uploadingAvatar.value = false
+  }
 }
 
 // ---------- 启用 / 禁用 ----------
@@ -233,7 +251,10 @@ function fullAddress(a) {
             <td>{{ u.id }}</td>
             <td>
               <div class="user-cell">
-                <span class="avatar">{{ avatarOf(u) }}</span>
+                <span class="avatar">
+                  <img v-if="isImageAvatar(u.avatar)" :src="u.avatar" alt="头像" />
+                  <template v-else>{{ avatarOf(u) }}</template>
+                </span>
                 <span class="nick">{{ u.nickname || u.account }}</span>
               </div>
             </td>
@@ -270,16 +291,25 @@ function fullAddress(a) {
           <h3 class="modal-title">编辑用户资料</h3>
 
           <div class="avatar-block">
-            <div class="avatar-preview">{{ form.avatar || (form.nickname || '美').charAt(0).toUpperCase() }}</div>
-            <div class="avatar-options">
-              <button
-                v-for="a in AVATAR_OPTIONS"
-                :key="a"
-                class="avatar-opt"
-                :class="{ active: form.avatar === a }"
-                @click="form.avatar = a"
-              >{{ a }}</button>
-              <button class="avatar-opt text" :class="{ active: !form.avatar }" @click="form.avatar = ''">字</button>
+            <div class="avatar-preview">
+              <img v-if="isImageAvatar(form.avatar)" :src="form.avatar" alt="头像预览" />
+              <template v-else>{{ avatarOf(form) }}</template>
+            </div>
+            <div class="avatar-right">
+              <div class="avatar-options">
+                <button
+                  v-for="a in AVATAR_OPTIONS"
+                  :key="a"
+                  class="avatar-opt"
+                  :class="{ active: form.avatar === a }"
+                  @click="form.avatar = a"
+                >{{ a }}</button>
+                <button class="avatar-opt text" :class="{ active: !form.avatar }" @click="form.avatar = ''">字</button>
+              </div>
+              <button id="admin-avatar-upload" class="upload-btn" :disabled="uploadingAvatar" @click="avatarFileInput && avatarFileInput.click()">
+                {{ uploadingAvatar ? '处理中…' : '⬆️ 上传图片' }}
+              </button>
+              <input id="admin-avatar-file" ref="avatarFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="file-input" @change="onAvatarFileChange" />
             </div>
           </div>
 
@@ -375,10 +405,11 @@ td.bio { max-width: 190px; overflow: hidden; text-overflow: ellipsis; color: #6f
 
 .user-cell { display: flex; align-items: center; gap: 8px; }
 .avatar {
-  width: 30px; height: 30px; flex: none; border-radius: 50%;
+  width: 30px; height: 30px; flex: none; border-radius: 50%; overflow: hidden;
   background: linear-gradient(135deg, #00b894, #00cec9); color: #fff;
   display: grid; place-items: center; font-size: 15px; font-weight: 800;
 }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
 .nick { font-weight: 700; color: #0c3d39; }
 
 .badge { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
@@ -408,8 +439,14 @@ td.bio { max-width: 190px; overflow: hidden; text-overflow: ellipsis; color: #6f
 .modal-title { font-size: 18px; font-weight: 900; color: #0c3d39; margin-bottom: 16px; }
 
 .avatar-block { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
-.avatar-preview { width: 62px; height: 62px; flex: none; border-radius: 50%; background: linear-gradient(135deg, #00b894, #00cec9); color: #fff; font-weight: 900; font-size: 26px; display: grid; place-items: center; }
-.avatar-options { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; flex: 1; }
+.avatar-preview { width: 62px; height: 62px; flex: none; border-radius: 50%; overflow: hidden; background: linear-gradient(135deg, #00b894, #00cec9); color: #fff; font-weight: 900; font-size: 26px; display: grid; place-items: center; }
+.avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
+.avatar-right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.avatar-options { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; }
+.upload-btn { border: 1px dashed #00b894; background: rgba(0,184,148,0.06); color: #0c3d39; font-weight: 800; font-size: 12px; font-family: inherit; padding: 7px 10px; border-radius: 10px; cursor: pointer; }
+.upload-btn:hover:not(:disabled) { background: rgba(0,184,148,0.16); }
+.upload-btn:disabled { opacity: 0.6; cursor: default; }
+.file-input { display: none; }
 .avatar-opt { width: 32px; height: 32px; border-radius: 9px; border: 1px solid #e2ecea; background: #fff; cursor: pointer; font-size: 17px; line-height: 1; transition: background 0.15s, border-color 0.15s; }
 .avatar-opt:hover { background: rgba(0,184,148,0.1); }
 .avatar-opt.active { border-color: #00b894; background: rgba(0,184,148,0.16); }

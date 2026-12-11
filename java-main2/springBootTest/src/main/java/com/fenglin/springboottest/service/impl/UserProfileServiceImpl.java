@@ -61,7 +61,12 @@ public class UserProfileServiceImpl implements UserProfileService {
             u.setNickname(nickname);
         }
         if (req.getAvatar() != null) {
-            u.setAvatar(trim(req.getAvatar()));
+            // 头像支持 emoji 或自定义图片（data:image/...;base64），上限按压缩后体积放宽
+            String avatar = trim(req.getAvatar());
+            if (avatar.length() > 200000) {
+                throw new BusinessException("头像图片过大，请重新上传");
+            }
+            u.setAvatar(avatar);
         }
         if (req.getGender() != null) {
             String g = trim(req.getGender());

@@ -1,5 +1,7 @@
 <script setup>
 import { computed } from 'vue'
+import { getProfile } from '../../store/profile.js'
+import { isImageAvatar, avatarText } from '../../utils/avatar.js'
 
 // 顶部栏：四页共用（尺寸取自首页，勿在页面内另写一套）
 const props = defineProps({
@@ -9,7 +11,10 @@ const props = defineProps({
 })
 const emit = defineEmits(['logout', 'admin'])
 
-const initial = computed(() => (props.account || '美').charAt(0).toUpperCase())
+// 头像与「我的」页共用同一份资料：自定义图片 / emoji / 昵称首字
+const profile = getProfile()
+const avatarIsImage = computed(() => isImageAvatar(profile.avatar))
+const avatarLabel = computed(() => avatarText(profile.avatar, props.account))
 </script>
 
 <template>
@@ -22,7 +27,10 @@ const initial = computed(() => (props.account || '美').charAt(0).toUpperCase())
       <button v-if="showAdmin" class="admin-entry" @click="emit('admin')" title="进入后台管理系统">
         🛡️ 后台管理
       </button>
-      <div class="avatar">{{ initial }}</div>
+      <div class="avatar" :title="account">
+        <img v-if="avatarIsImage" :src="profile.avatar" alt="头像" />
+        <span v-else>{{ avatarLabel }}</span>
+      </div>
       <span class="uname">{{ account }}</span>
       <button class="logout" @click="emit('logout')">退出</button>
     </div>
@@ -54,10 +62,11 @@ const initial = computed(() => (props.account || '美').charAt(0).toUpperCase())
 }
 .user { display: flex; align-items: center; gap: 10px; flex: none; }
 .avatar {
-  width: 38px; height: 38px; border-radius: 50%; flex: none;
+  width: 38px; height: 38px; border-radius: 50%; flex: none; overflow: hidden;
   background: linear-gradient(135deg, var(--mint), var(--cyan));
   color: #fff; font-weight: 800; display: grid; place-items: center;
 }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
 .uname {
   font-size: 15px; font-weight: 600; color: var(--deep);
   max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;

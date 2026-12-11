@@ -8,6 +8,7 @@ import { createOrder } from '../api/order.js'
 import { getRestaurantDetail } from '../api/restaurant.js'
 import { toast } from '../composables/useToast.js'
 import { useShellNav } from '../composables/useShellNav.js'
+import { useGoBack } from '../composables/useGoBack.js'
 import { dishImage } from '../utils/images.js'
 import AppHeader from '../components/layout/AppHeader.vue'
 import AddressManageModal from '../components/AddressManageModal.vue'
@@ -61,9 +62,8 @@ function remove(g, d) {
   cart.removeItem(g.restaurantId, d.dishKey)
 }
 
-function goBack() {
-  router.push('/home')
-}
+// 返回上一级：从哪个页面进来就回哪个页面；没有上一级时回首页
+const { goBack } = useGoBack('/home')
 
 // 起送价预检（2026-11-23）：合并结算是「一店一单」循环提交，后端现在也校验起送价。
 // 若不先整体检查，会出现「前几家已下单、后面那家失败」的半成功状态，所以提交前先逐店比一次。
@@ -101,6 +101,8 @@ async function submitAll() {
     items: g.items.map((it) => ({
       dishId: it.id != null ? it.id : null,
       name: it.specText ? `${it.name}（${it.specText}）` : it.name,
+      // 传规格给后端按 dish.specs 核价（基础价 + 规格加价），否则后端低估总额、误判起送价
+      specText: it.specText || '',
       price: it.price,
       qty: it.qty
     }))

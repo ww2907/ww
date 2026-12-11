@@ -3,7 +3,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { getSearchConfig, getRecommendedRestaurants, adminData } from '../store/admin.js'
 import { ADMIN_USE_MOCK, getNavConfig, getRecommend, getSearchConfig as fetchSearchConfig } from '../api/admin.js'
-import { getSearchSuggestions } from '../api/restaurant.js'
+import { getGroupedSearch } from '../api/restaurant.js'
 import { useShellNav } from '../composables/useShellNav.js'
 import { shopImage } from '../utils/images.js'
 import AppHeader from '../components/layout/AppHeader.vue'
@@ -85,7 +85,8 @@ async function fetchSuggest() {
   }
   loadingSuggest.value = true
   try {
-    suggestions.value = await getSearchSuggestions(k, 8)
+    // 分组联想：店铺为父、命中菜品为子（最多 6 店 × 每店 4 菜）
+    suggestions.value = await getGroupedSearch(k, { shopLimit: 6, dishLimit: 4 })
   } catch (e) {
     suggestions.value = []
   } finally {
@@ -93,7 +94,9 @@ async function fetchSuggest() {
   }
 }
 function onSelectSuggestion(s) {
-  router.push('/restaurant/' + s.id)
+  // 菜品项带 dishName：进店后自动定位并高亮这道菜
+  const query = s.dishName ? { dish: s.dishName } : {}
+  router.push({ path: '/restaurant/' + s.id, query })
 }
 
 function clearSearch() {
@@ -180,8 +183,9 @@ onUnmounted(() => {
       v-model="keyword"
       :suggestions="suggestions"
       :loading-suggest="loadingSuggest"
+      :grouped="true"
       :placeholder="searchPlaceholder"
-      hint="🔎 输入关键字即时联想店铺 / 菜品，回车进入「美食页」检索。"
+      hint="🔎 输入关键字即时联想，店铺下会列出它家的菜品；回车进入「美食页」检索。"
       @input="onInput"
       @search="onSearch"
       @clear="clearSearch"

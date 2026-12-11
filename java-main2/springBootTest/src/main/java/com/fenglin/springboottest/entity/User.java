@@ -26,7 +26,7 @@ public class User {
     /** 昵称 */
     private String nickname;
 
-    /** 头像（emoji；空串=用昵称首字作文字头像） */
+    /** 头像（emoji 或自定义图片 data URL；空串=用昵称首字作文字头像） */
     private String avatar;
 
     /** 性别：男/女/空 */

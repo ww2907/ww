@@ -605,6 +605,86 @@ public class RestaurantServiceImpl extends ServiceImpl<RestaurantMapper, Restaur
         return out;
     }
 
+    @Override
+    public List<Map<String, Object>> searchGrouped(String keyword, int shopLimit, int dishLimit) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        String k = keyword == null ? "" : keyword.trim().toLowerCase();
+        if (k.isEmpty()) {
+            return out;
+        }
+        if (shopLimit <= 0) {
+            shopLimit = 12;
+        }
+        if (dishLimit <= 0) {
+            dishLimit = 4;
+        }
+
+        // 在售菜品按店铺分组（下限上架，避免把下架菜带进结果）
+        List<Dish> enabledDishes = dishMapper.selectList(new QueryWrapper<Dish>().eq("enabled", 1));
+        Map<Long, List<Dish>> dishesByShop = new HashMap<>();
+        for (Dish d : enabledDishes) {
+            if (d.getRestaurantId() == null) {
+                continue;
+            }
+            dishesByShop.computeIfAbsent(d.getRestaurantId(), id -> new ArrayList<>()).add(d);
+        }
+
+        Map<Long, Integer> priceMap = avgPriceByRestaurant();
+        List<Restaurant> restaurants = baseMapper.selectList(null);
+        for (Restaurant r : restaurants) {
+            if (out.size() >= shopLimit) {
+                break;
+            }
+            String name = r.getName() == null ? "" : r.getName().toLowerCase();
+            String cat = r.getCat() == null ? "" : r.getCat().toLowerCase();
+            boolean shopHit = name.contains(k) || cat.contains(k);
+
+            List<Dish> menu = dishesByShop.getOrDefault(r.getId(), Collections.emptyList());
+            // 命中的菜品（名称匹配），按店内顺序，最多 dishLimit 道
+            List<Map<String, Object>> hitDishes = new ArrayList<>();
+            for (Dish d : menu) {
+                if (hitDishes.size() >= dishLimit) {
+                    break;
+                }
+                String dn = d.getName() == null ? "" : d.getName().toLowerCase();
+                if (dn.contains(k)) {
+                    hitDishes.add(dishBrief(d, r.getId()));
+                }
+            }
+            if (!shopHit && hitDishes.isEmpty()) {
+                continue;
+            }
+            // 店名命中但没有命中菜：补该店前 dishLimit 道菜，保证下一层不空
+            if (hitDishes.isEmpty()) {
+                for (Dish d : menu) {
+                    if (hitDishes.size() >= dishLimit) {
+                        break;
+                    }
+                    hitDishes.add(dishBrief(d, r.getId()));
+                }
+            }
+
+            // 店铺主体：复用列表 VO 的组装口径，转成 Map 后挂上 dishes
+            RestaurantVO vo = toVO(r, priceMap);
+            @SuppressWarnings("unchecked")
+            Map<String, Object> item = OBJECT_MAPPER.convertValue(vo, Map.class);
+            item.put("dishes", hitDishes);
+            out.add(item);
+        }
+        return out;
+    }
+
+    /** 菜品精简项：分组搜索结果里挂在店铺下一层 */
+    private Map<String, Object> dishBrief(Dish d, Long restaurantId) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("name", d.getName());
+        m.put("price", d.getPrice() == null ? null : d.getPrice().doubleValue());
+        m.put("emoji", d.getEmoji());
+        m.put("desc", d.getDescription());
+        m.put("restaurantId", restaurantId);
+        return m;
+    }
+
     private Map<String, Object> suggestionItem(String kind, Long id, String name, String sub, String emoji) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("kind", kind);

@@ -8,6 +8,7 @@ import { session } from '../store.js'
 import { getAddresses, initProfileForAccount, loadAddresses } from '../store/profile.js'
 import { toast } from '../composables/useToast.js'
 import { useShellNav } from '../composables/useShellNav.js'
+import { useGoBack } from '../composables/useGoBack.js'
 import { dishImage, shopImage } from '../utils/images.js'
 import AppHeader from '../components/layout/AppHeader.vue'
 import AddressManageModal from '../components/AddressManageModal.vue'
@@ -85,6 +86,9 @@ async function submitOrder() {
   const orderItems = items.value.map((it) => ({
     dishId: it.id != null ? it.id : null,
     name: it.specText ? `${it.name}（${it.specText}）` : it.name,
+    // specText 必须传给后端：后端按 dish.specs 重新核价（基础价 + 规格加价），
+    // 缺了它后端只算基础价，会低估总额、误判起送价。
+    specText: it.specText || '',
     price: it.price,
     qty: it.qty
   }))
@@ -106,9 +110,8 @@ async function submitOrder() {
   }
 }
 
-function goBack() {
-  router.push('/restaurant/' + rid.value)
-}
+// 返回上一级：从店铺页进来就回店铺页；没有上一级时兜底回店铺页
+const { goBack } = useGoBack('/restaurant/' + rid.value)
 
 onMounted(async () => {
   // 地址走 profile store（与「我的 → 收货地址」同一份数据），先初始化再取列表

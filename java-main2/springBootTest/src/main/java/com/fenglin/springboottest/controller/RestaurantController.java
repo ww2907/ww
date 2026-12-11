@@ -53,6 +53,15 @@ public class RestaurantController {
         return Result.success(restaurantService.suggest(keyword, limit));
     }
 
+    /** 分组搜索：GET /api/restaurants/search/grouped?keyword=&shopLimit=&dishLimit= */
+    @GetMapping("/search/grouped")
+    public Result<List<java.util.Map<String, Object>>> searchGrouped(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false, defaultValue = "12") int shopLimit,
+            @RequestParam(required = false, defaultValue = "4") int dishLimit) {
+        return Result.success(restaurantService.searchGrouped(keyword, shopLimit, dishLimit));
+    }
+
     /** 分类列表（扁平，兼容旧前端）：GET /api/restaurants/categories */
     @GetMapping("/categories")
     public Result<List<String>> categories() {

@@ -3,9 +3,12 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getOrderStats } from '../api/order.js'
 import { session } from '../store.js'
-import { getProfile, getAddresses, initProfileForAccount, AVATAR_OPTIONS } from '../store/profile.js'
+import { getProfile, getAddresses, initProfileForAccount, saveProfile, AVATAR_OPTIONS } from '../store/profile.js'
 import { toast } from '../composables/useToast.js'
+import { isImageAvatar, avatarText } from '../utils/avatar.js'
+import { parseDiyConfig, loadDiyCache, saveDiyCache, loadBannerDiy, saveBannerDiy, buildAvatarDataUrl, DEFAULT_DIY } from '../utils/avatarDiy.js'
 import ProfileEditModal from '../components/ProfileEditModal.vue'
+import AvatarDiyModal from '../components/AvatarDiyModal.vue'
 import AddressManageModal from '../components/AddressManageModal.vue'
 import EmptyState from '../components/EmptyState.vue'
 import { useShellNav } from '../composables/useShellNav.js'
@@ -21,8 +24,9 @@ const { topNav, bottomNav, activeNav, account, setActive, onNav, showAdmin, goAd
 setActive('mine')
 
 const profile = getProfile()
-const avatarText = computed(() => (profile.nickname || account.value || '美').charAt(0).toUpperCase())
-const avatarEmoji = computed(() => profile.avatar || '')
+// 头像：图片用 <img>，否则展示 emoji 或昵称首字
+const avatarIsImage = computed(() => isImageAvatar(profile.avatar))
+const avatarLabel = computed(() => avatarText(profile.avatar, profile.nickname || account.value))
 const addressCount = computed(() => getAddresses().length)
 
 const keyword = ref('')
@@ -86,6 +90,51 @@ const addrShow = ref(false)
 function openEdit() {
   editShow.value = true
 }
+
+// ---------- 横幅虚拟形象 ----------
+// 横幅形象可独立于头像：优先用横幅专用配置；其次跟随头像（图片）；最后默认 Q 版引导
+const bannerDiy = ref(loadBannerDiy(session.account))
+const bannerAvatar = computed(() => {
+  if (bannerDiy.value) return buildAvatarDataUrl(bannerDiy.value)
+  if (isImageAvatar(profile.avatar)) return profile.avatar
+  return buildAvatarDataUrl(DEFAULT_DIY)
+})
+const diyShow = ref(false)
+const diyConfig = ref(null)
+function openDiy() {
+  const cfg = bannerDiy.value
+    || parseDiyConfig(profile.avatar)
+    || loadDiyCache(session.account)
+    || DEFAULT_DIY
+  diyConfig.value = cfg
+  diyShow.value = true
+}
+// 仅作为形象：不改头像，只更新横幅
+function onDiyApply({ config }) {
+  saveDiyCache(session.account, config)
+  saveBannerDiy(session.account, config)
+  bannerDiy.value = config
+  diyShow.value = false
+  toast('形象已更新（头像未变）✨', 'success')
+}
+// 设为头像：更新横幅 + 头像（本地优先 + 同步后端）
+function onDiyApplyAsAvatar({ avatar, config }) {
+  saveDiyCache(session.account, config)
+  saveBannerDiy(session.account, config)
+  bannerDiy.value = config
+  saveProfile({ avatar })
+    .then(() => toast('形象与头像已更新 ✨', 'success'))
+    .catch(() => toast('形象与头像已更新 ✨', 'success'))
+  diyShow.value = false
+}
+// 资料弹窗里捏脸后，同步刷新横幅形象
+function onEditDiyApplied(config) {
+  if (config) {
+    bannerDiy.value = config
+  } else {
+    bannerDiy.value = loadBannerDiy(session.account)
+  }
+}
 function onProfileSaved() {
   toast('资料已更新 ✨', 'success')
 }
@@ -97,6 +146,7 @@ function handleNav(item) {
 
 onMounted(() => {
   initProfileForAccount(session.account)
+  bannerDiy.value = loadBannerDiy(session.account)
   loadStats()
 })
 </script>
@@ -121,14 +171,21 @@ onMounted(() => {
     <!-- 用户横幅（与首页欢迎横幅同一尺寸） -->
     <section class="sh-banner usercard">
       <div class="sh-banner-text uinfo">
-        <div class="avatar" @click="openEdit" title="点击修改头像 / 资料">{{ avatarEmoji || avatarText }}</div>
+        <div class="avatar" @click="openEdit" title="点击修改头像 / 资料">
+          <img v-if="avatarIsImage" :src="profile.avatar" alt="我的头像" />
+          <span v-else>{{ avatarLabel }}</span>
+        </div>
         <div class="utext">
           <div class="uname">{{ profile.nickname || account }}</div>
           <div class="usub">食光 · 美食 会员</div>
         </div>
         <button class="edit-pill" @click="openEdit">编辑</button>
       </div>
-      <div class="sh-banner-emoji">👤</div>
+      <!-- 大号虚拟形象：点击可直接 DIY（截图里原来的 👤 位置） -->
+      <div class="banner-figure" @click="openDiy" title="点击 DIY 我的形象">
+        <img :src="bannerAvatar" alt="我的虚拟形象" />
+        <span class="figure-tag">DIY ✎</span>
+      </div>
     </section>
 
     <!-- 加载态 -->
@@ -213,8 +270,22 @@ onMounted(() => {
     <AppTabbar :items="bottomNav" :active="activeNav" @select="handleNav" />
 
     <!-- 弹窗 -->
-    <ProfileEditModal :show="editShow" @close="editShow = false" @saved="onProfileSaved" />
+    <ProfileEditModal
+      :show="editShow"
+      @close="editShow = false"
+      @saved="onProfileSaved"
+      @diy-applied="onEditDiyApplied"
+    />
     <AddressManageModal :show="addrShow" @close="addrShow = false" />
+    <AvatarDiyModal
+      :show="diyShow"
+      :config="diyConfig"
+      :account="session.account"
+      :is-avatar-diy="!!parseDiyConfig(profile.avatar)"
+      @close="diyShow = false"
+      @apply="onDiyApply"
+      @apply-as-avatar="onDiyApplyAsAvatar"
+    />
   </div>
 </template>
 
@@ -228,6 +299,8 @@ onMounted(() => {
   transition: transform 0.15s;
 }
 .usercard .avatar:hover { transform: scale(1.05); }
+.usercard .avatar { overflow: hidden; }
+.usercard .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .usercard .utext { min-width: 0; flex: 1; }
 /* 文字块与首页横幅同结构（24px 标题 + 8px 间距 + 13px 副文案），保证横幅高度一致 */
 .usercard .uname {
@@ -243,6 +316,24 @@ onMounted(() => {
   transition: background 0.15s;
 }
 .edit-pill:hover { background: rgba(255,255,255,0.4); }
+
+/* 横幅大号虚拟形象 */
+.banner-figure {
+  position: relative; flex: none; width: 92px; height: 92px; cursor: pointer;
+  transition: transform 0.15s;
+}
+.banner-figure:hover { transform: scale(1.05) rotate(-2deg); }
+.banner-figure img {
+  width: 100%; height: 100%; display: block; border-radius: 22px;
+  border: 3px solid rgba(255,255,255,0.85);
+  box-shadow: 0 8px 20px rgba(0,80,70,0.28); background: #fff;
+}
+.figure-tag {
+  position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);
+  background: #fff; color: var(--deep); font-size: 10px; font-weight: 900;
+  padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(0,80,70,0.2);
+}
 
 /* 订单次数网格（列数自适应，卡片尺寸与首页店铺卡同源） */
 .count-grid {
@@ -316,6 +407,7 @@ onMounted(() => {
 }
 
 @media (max-width: 520px) {
+  .banner-figure { width: 68px; height: 68px; }
   .usercard .avatar { width: 48px; height: 48px; font-size: 22px; }
   .usercard .uname { font-size: 20px; }
   .count-grid { gap: 10px; }

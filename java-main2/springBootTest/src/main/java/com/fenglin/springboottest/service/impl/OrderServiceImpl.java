@@ -91,6 +91,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         Long userId = resolveUserId(acc);
 
         // 服务端按 dish 表核价，禁止 0 元 / 负数 / 篡改价格下单
+        // 单价 = 菜品基础价 + 规格加价（与 createDirectOrder、前端购物车口径一致）。
+        // 关键：购物车单价含规格加价，若这里只取基础价，会导致订单总额偏低，
+        // 进而误判起送价（如 ¥10 面 + ¥23 规格 = ¥33，只算 ¥10 就会误报"还差起送"）。
         List<OrderItemDTO> validItems = new ArrayList<>();
         for (OrderItemDTO it : items) {
             if (it == null || it.getDishId() == null) {
@@ -104,10 +107,15 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             if (dish == null || !Objects.equals(dish.getRestaurantId(), restaurant.getId())) {
                 throw new BusinessException("菜品信息已变更，请重新选择");
             }
+            String specText = (it.getSpecText() == null) ? "" : it.getSpecText().trim();
+            BigDecimal base = (dish.getPrice() == null) ? BigDecimal.ZERO : dish.getPrice();
+            BigDecimal price = base.add(specSurcharge(dish.getSpecs(), specText));
+
             OrderItemDTO oi = new OrderItemDTO();
             oi.setDishId(dish.getId());
-            oi.setName(dish.getName());
-            oi.setPrice(dish.getPrice() == null ? BigDecimal.ZERO : dish.getPrice());
+            // 明细名称带规格，与购物车展示、直接下单保持一致（前端传来的 name 忽略）
+            oi.setName(specText.isEmpty() ? dish.getName() : dish.getName() + "（" + specText + "）");
+            oi.setPrice(price);
             oi.setQty(qty);
             validItems.add(oi);
         }

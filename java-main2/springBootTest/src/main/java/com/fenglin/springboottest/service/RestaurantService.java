@@ -102,4 +102,15 @@ public interface RestaurantService extends IService<Restaurant> {
      * @param limit   最大条数（默认 8）
      */
     List<Map<String, Object>> suggest(String keyword, int limit);
+
+    /**
+     * 分组搜索：店铺带着命中菜品一起返回（菜品在店铺下一层）。
+     * 返回项：{ 店铺VO字段..., dishes:[{ name, price, emoji, desc, restaurantId }] }
+     * 判定命中：店名/分类命中 或 该店有在售菜品名命中；店名命中但无命中菜时，
+     * 补该店前 dishLimit 道在售菜，保证下一层不空。
+     * @param keyword    关键字（空则返回空列表）
+     * @param shopLimit  最多返回的店铺数（默认 12）
+     * @param dishLimit  每家店最多带出的菜品数（默认 4）
+     */
+    List<Map<String, Object>> searchGrouped(String keyword, int shopLimit, int dishLimit);
 }

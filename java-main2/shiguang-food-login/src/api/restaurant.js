@@ -1146,6 +1146,90 @@ function buildSuggestions(keyword, limit = 8) {
   return out
 }
 
+// ============================================================
+// 分组搜索：店铺带着命中菜品一起返回（菜品在店铺下一层）
+// ------------------------------------------------------------
+// 返回形如：
+//   [{ ...店铺字段(id,name,cat,emoji,rating,...), dishes:[
+//        { name, price, emoji, desc, restaurantId }
+//      ] }]
+// 判定"命中"：店名/分类命中 或 该店有菜品名命中。菜品只收录名称命中的，
+// 且仅上架(dish enabled=1)。给菜品留展示位：店铺即使只命中店名，也带上
+// 它自己的菜（最多 dishLimit 条），保证"店铺 + 下一层菜品"的结构完整。
+// 真实模式请求 GET /api/restaurants/search/grouped，缺失回退本地。
+// ============================================================
+export const RESTAURANT_ENDPOINTS_GROUPED = {
+  grouped: '/restaurants/search/grouped'
+}
+
+function buildGroups(keyword, shopLimit, dishLimit) {
+  const k = (keyword || '').trim().toLowerCase()
+  if (!k) return []
+  const out = []
+  for (const r of MOCK_RESTAURANTS) {
+    const shopHit = r.name.toLowerCase().includes(k) || r.cat.toLowerCase().includes(k)
+    const menu = STORE_MENUS[r.id] || STORE_MENUS[1] || []
+    // 命中的菜品（名称匹配），按店内顺序，最多 dishLimit 道
+    const hitDishes = menu
+      .filter((m) => m.name.toLowerCase().includes(k))
+      .slice(0, dishLimit)
+      .map((m) => ({
+        name: m.name,
+        price: m.price,
+        emoji: m.emoji,
+        desc: m.desc,
+        restaurantId: r.id
+      }))
+    if (!shopHit && hitDishes.length === 0) continue
+    // 店名命中但没有命中菜：补该店前 dishLimit 道菜，保证下一层不空
+    const dishes = hitDishes.length
+      ? hitDishes
+      : menu.slice(0, dishLimit).map((m) => ({
+          name: m.name, price: m.price, emoji: m.emoji, desc: m.desc, restaurantId: r.id
+        }))
+    out.push({ ...enrichRestaurant(r), dishes })
+    if (out.length >= shopLimit) break
+  }
+  return out
+}
+
+export async function getGroupedSearch(keyword, { shopLimit = 12, dishLimit = 4 } = {}) {
+  const k = (keyword || '').trim()
+  if (!k) return []
+  const lim = Math.max(1, Number(shopLimit) || 12)
+  const dlim = Math.max(1, Number(dishLimit) || 4)
+  if (RESTAURANT_USE_MOCK) {
+    await delay(120)
+    return buildGroups(k, lim, dlim)
+  }
+  try {
+    const res = await httpGet(
+      `${RESTAURANT_ENDPOINTS_GROUPED.grouped}?keyword=${encodeURIComponent(k)}&shopLimit=${lim}&dishLimit=${dlim}`
+    )
+    return Array.isArray(res) ? normalizeGroupDishes(res, dlim) : []
+  } catch (e) {
+    if (RESTAURANT_FALLBACK_MOCK) {
+      console.warn('[restaurant] 后端分组搜索接口暂不可用，已回退到本地模拟：', e.message)
+      return buildGroups(k, lim, dlim)
+    }
+    throw e
+  }
+}
+
+// 后端返回的菜品字段做了兼容：price 可能是数字或字符串，restaurantId 缺失时补店铺 id
+function normalizeGroupDishes(groups, dishLimit) {
+  return groups.map((g) => {
+    const dishes = Array.isArray(g.dishes) ? g.dishes.slice(0, dishLimit).map((d) => ({
+      name: d.name || d.dishName || '',
+      price: d.price != null ? d.price : '',
+      emoji: d.emoji || '',
+      desc: d.desc || d.description || '',
+      restaurantId: d.restaurantId != null ? d.restaurantId : g.id
+    })) : []
+    return { ...g, dishes }
+  })
+}
+
 export async function getSearchSuggestions(keyword, limit = 8) {
   if (RESTAURANT_USE_MOCK) {
     await delay(120)
