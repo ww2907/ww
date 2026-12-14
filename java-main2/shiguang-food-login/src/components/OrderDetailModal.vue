@@ -137,7 +137,7 @@ const canReorder = computed(() => props.order && props.order.items && props.orde
 <style scoped>
 .od-mask {
   position: fixed; inset: 0; z-index: 1000;
-  background: rgba(6, 50, 46, 0.45);
+  background: rgba(50,58,32,0.45);
   backdrop-filter: blur(3px);
   display: flex; align-items: center; justify-content: center; padding: 16px;
 }
@@ -146,7 +146,7 @@ const canReorder = computed(() => props.order && props.order.items && props.orde
   width: 100%; max-width: 460px;
   max-height: 88vh; overflow-y: auto;
   background: #fff; border-radius: 22px; padding: 20px;
-  box-shadow: 0 18px 50px rgba(0, 80, 70, 0.32);
+  box-shadow: 0 18px 50px rgba(70,80,35,0.32);
 }
 .od-close {
   position: absolute; top: 14px; right: 14px;
@@ -161,14 +161,14 @@ const canReorder = computed(() => props.order && props.order.items && props.orde
   display: inline-block; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px;
 }
 .oc-status.pending { background: rgba(243,156,18,0.15); color: #e08e0b; }
-.oc-status.paid { background: rgba(0,184,148,0.15); color: var(--deep); }
+.oc-status.paid { background: rgba(134,172,62,0.15); color: var(--deep); }
 .oc-status.cancel { background: rgba(120,120,120,0.15); color: #777; }
 
 /* 时间线 */
 .timeline { display: flex; align-items: center; justify-content: center; gap: 0; margin: 16px 0; }
 .tl-node { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 64px; }
 .tl-dot { width: 18px; height: 18px; border-radius: 50%; background: #d9e6e3; border: 2px solid #c2d6d2; }
-.tl-node.active .tl-dot { background: var(--teal); border-color: var(--teal); box-shadow: 0 0 0 4px rgba(0,184,148,0.18); }
+.tl-node.active .tl-dot { background: var(--teal); border-color: var(--teal); box-shadow: 0 0 0 4px rgba(134,172,62,0.18); }
 .tl-node.done .tl-dot { background: var(--deep); border-color: var(--deep); }
 .tl-node.cancel .tl-dot { background: #9aa; border-color: #9aa; }
 .tl-label { font-size: 12px; font-weight: 700; color: var(--muted); }
@@ -194,7 +194,7 @@ const canReorder = computed(() => props.order && props.order.items && props.orde
 .addr-text { font-size: 13px; color: var(--ink); line-height: 1.6; }
 .store-emoji {
   width: 56px; height: 44px; flex: none; border-radius: 13px;
-  object-fit: cover; background: #eef4f3;
+  object-fit: cover; background: #f5f4e9;
 }
 .store-info { min-width: 0; }
 .store-name { font-size:15px; font-weight: 800; color: var(--ink); }
@@ -223,16 +223,16 @@ const canReorder = computed(() => props.order && props.order.items && props.orde
   font-size: 14px; font-weight: 800; transition: transform 0.15s, box-shadow 0.15s;
 }
 .act:disabled { opacity: 0.6; cursor: default; }
-.act.pay { background: linear-gradient(135deg, var(--teal), var(--cyan)); color: #fff; box-shadow: 0 8px 18px rgba(0,150,136,0.4); }
+.act.pay { background: linear-gradient(135deg, var(--teal), var(--cyan)); color: #fff; box-shadow: 0 8px 18px rgba(105,125,55,0.4); }
 .act.pay:hover:not(:disabled) { transform: translateY(-1px); }
-.act.done { background: rgba(0,184,148,0.14); color: var(--deep); border: 1px solid rgba(0,184,148,0.35); }
-.act.done:hover:not(:disabled) { background: rgba(0,184,148,0.24); }
-.act.chat { background: rgba(0,184,148,0.1); color: var(--deep); border: 1px solid rgba(0,184,148,0.3); }
-.act.chat:hover:not(:disabled) { background: rgba(0,184,148,0.2); }
+.act.done { background: rgba(134,172,62,0.14); color: var(--deep); border: 1px solid rgba(134,172,62,0.35); }
+.act.done:hover:not(:disabled) { background: rgba(134,172,62,0.24); }
+.act.chat { background: rgba(134,172,62,0.1); color: var(--deep); border: 1px solid rgba(134,172,62,0.3); }
+.act.chat:hover:not(:disabled) { background: rgba(134,172,62,0.2); }
 .act.cancel { background: rgba(120,120,120,0.12); color: #777; }
 .act.cancel:hover:not(:disabled) { background: rgba(120,120,120,0.22); }
 .act.reorder { background: rgba(255,255,255,0.9); color: var(--deep); border: 1px solid var(--line); }
-.act.reorder:hover:not(:disabled) { background: rgba(0,184,148,0.1); }
+.act.reorder:hover:not(:disabled) { background: rgba(134,172,62,0.1); }
 .final-tip { text-align: center; font-size: 13px; font-weight: 700; color: var(--muted); padding: 16px 0 4px; }
 
 .od-fade-enter-active, .od-fade-leave-active { transition: opacity 0.25s ease; }

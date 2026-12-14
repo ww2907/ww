@@ -292,11 +292,11 @@ onMounted(async () => {
   border: 1px solid rgba(255, 255, 255, 0.6);
 }
 .back {
-  border: none; cursor: pointer; background: rgba(0, 184, 148, 0.12);
+  border: none; cursor: pointer; background: rgba(134,172,62,0.12);
   color: var(--deep); font-weight: 800; font-size: 14px;
   padding: 8px 14px; border-radius: 11px; transition: background 0.15s;
 }
-.back:hover { background: rgba(0, 184, 148, 0.25); }
+.back:hover { background: rgba(134,172,62,0.25); }
 .top-title { font-weight: 900; font-size: 16px; color: var(--deep); }
 .top-spacer { width: 64px; }
 
@@ -305,7 +305,7 @@ onMounted(async () => {
 .state.empty { color: var(--deep); }
 .spinner {
   display: inline-block; width: 16px; height: 16px;
-  border: 3px solid rgba(0, 150, 136, 0.25); border-top-color: var(--teal);
+  border: 3px solid rgba(105,125,55,0.25); border-top-color: var(--teal);
   border-radius: 50%; animation: spin 0.7s linear infinite;
   vertical-align: -3px; margin-right: 6px;
 }
@@ -316,23 +316,23 @@ onMounted(async () => {
   margin-top: 4px; border: none; cursor: pointer; padding: 11px 24px; border-radius: 12px;
   background: linear-gradient(135deg, var(--teal), var(--cyan)); color: #fff;
   font-weight: 800; font-size: 14px; font-family: inherit;
-  box-shadow: 0 6px 14px rgba(0, 150, 136, 0.35); transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 6px 14px rgba(105,125,55,0.35); transition: transform 0.15s, box-shadow 0.15s;
 }
-.empty-btn:hover { transform: translateY(-1px); box-shadow: 0 9px 18px rgba(0, 150, 136, 0.5); }
+.empty-btn:hover { transform: translateY(-1px); box-shadow: 0 9px 18px rgba(105,125,55,0.5); }
 
 /* 区块 */
-.block { background: rgba(255,255,255,0.86); backdrop-filter: blur(8px); border-radius: 22px; padding: 18px; box-shadow: 0 10px 26px rgba(0,150,136,0.16); border: 1px solid rgba(255,255,255,0.6); }
+.block { background: rgba(255,255,255,0.86); backdrop-filter: blur(8px); border-radius: 22px; padding: 18px; box-shadow: 0 10px 26px rgba(105,125,55,0.16); border: 1px solid rgba(255,255,255,0.6); }
 .block-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
 .block-head h2 { font-size: 17px; font-weight: 900; color: var(--deep); }
 .count { font-size: 12px; color: var(--muted); }
 /* 结算页也能回店铺继续加菜（加的还是同一份购物车） */
 .add-more {
   border: none; cursor: pointer; font-family: inherit;
-  background: rgba(0, 184, 148, 0.12); color: var(--deep);
+  background: rgba(134,172,62,0.12); color: var(--deep);
   font-size: 12px; font-weight: 800; padding: 5px 11px; border-radius: 9px;
   transition: background 0.15s;
 }
-.add-more:hover { background: rgba(0, 184, 148, 0.24); }
+.add-more:hover { background: rgba(134,172,62,0.24); }
 
 /* 收货地址卡片 */
 .addr { display: flex; flex-direction: column; gap: 6px; }
@@ -340,17 +340,17 @@ onMounted(async () => {
 .addr-head { display: flex; align-items: center; justify-content: space-between; }
 .addr-label { font-size: 12px; font-weight: 800; color: var(--muted); }
 .addr-link {
-  border: none; cursor: pointer; background: rgba(0, 184, 148, 0.12);
+  border: none; cursor: pointer; background: rgba(134,172,62,0.12);
   color: var(--deep); font-size: 12px; font-weight: 800; font-family: inherit;
   padding: 5px 11px; border-radius: 9px; transition: background 0.15s;
 }
-.addr-link:hover { background: rgba(0, 184, 148, 0.24); }
+.addr-link:hover { background: rgba(134,172,62,0.24); }
 .addr-line1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .addr-name { font-size: 15px; font-weight: 800; color: var(--ink); }
 .addr-phone { font-size: 13px; font-weight: 700; color: var(--muted); }
 .addr-tag {
   flex: none; font-size: 11px; font-weight: 800; color: var(--deep);
-  background: rgba(0, 184, 148, 0.14); padding: 2px 8px; border-radius: 7px;
+  background: rgba(134,172,62,0.14); padding: 2px 8px; border-radius: 7px;
 }
 .addr-line2 { font-size: 13px; color: var(--ink); line-height: 1.6; }
 .addr-none { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -367,20 +367,20 @@ onMounted(async () => {
   display: flex; align-items: flex-start; gap: 10px; padding: 9px 8px;
   border-radius: 11px; cursor: pointer; transition: background 0.12s;
 }
-.addr-item:hover { background: rgba(0, 184, 148, 0.08); }
-.addr-item.active { background: rgba(0, 184, 148, 0.12); }
+.addr-item:hover { background: rgba(134,172,62,0.08); }
+.addr-item.active { background: rgba(134,172,62,0.12); }
 .addr-item-main { flex: 1; min-width: 0; }
 .addr-check { flex: none; color: var(--teal); font-weight: 900; font-size: 14px; }
 .addr-item-add {
   justify-content: center; font-size: 13px; font-weight: 800; color: var(--deep);
-  border: 1px dashed rgba(0, 150, 136, 0.35);
+  border: 1px dashed rgba(105,125,55,0.35);
 }
 .cart-warn { color: #b4620a; font-weight: 800; }
 
 /* 店铺信息 */
 .store { display: flex; align-items: center; gap: 14px; }.store-emoji {
   width: 58px; height: 46px; flex: none; border-radius: 13px;
-  object-fit: cover; background: #eef4f3;
+  object-fit: cover; background: #f5f4e9;
 }
 .store-info { min-width: 0; }
 .store-name { font-size: 15px; font-weight: 800; color: var(--ink); }
@@ -394,7 +394,7 @@ onMounted(async () => {
 }
 .dish-emoji {
   width: 56px; height: 48px; flex: none; border-radius: 13px;
-  object-fit: cover; background: #eef4f3;
+  object-fit: cover; background: #f5f4e9;
 }
 .dish-main { flex: 1; min-width: 0; }
 .dish-name { font-size: 15px; font-weight: 800; color: var(--ink); }
@@ -407,7 +407,7 @@ onMounted(async () => {
   width: 30px; height: 30px; border-radius: 10px; border: 1px solid var(--line);
   background: #fff; color: var(--deep); font-size: 18px; font-weight: 800; cursor: pointer; line-height: 1;
 }
-.step:hover { background: rgba(0,184,148,0.12); }
+.step:hover { background: rgba(134,172,62,0.12); }
 .qnum { font-size: 14px; font-weight: 800; color: var(--deep); min-width: 18px; text-align: center; }
 .del {
   border: none; background: rgba(120,120,120,0.1); color: #888; cursor: pointer;
@@ -415,7 +415,7 @@ onMounted(async () => {
 }
 .del:hover { background: rgba(120,120,120,0.2); }
 
-.foot { text-align: center; font-size: 12px; color: rgba(255,255,255,0.9); text-shadow: 0 2px 8px rgba(0,80,70,0.3); margin-top: 6px; }
+.foot { text-align: center; font-size: 12px; color: rgba(255,255,255,0.9); text-shadow: 0 2px 8px rgba(70,80,35,0.3); margin-top: 6px; }
 
 /* 底部结算栏 */
 .cartbar {
@@ -434,7 +434,7 @@ onMounted(async () => {
   border: 1px solid rgba(255, 255, 255, 0.7);
   border-radius: 20px;
   padding: 12px 16px;
-  box-shadow: 0 12px 30px rgba(0, 150, 136, 0.3);
+  box-shadow: 0 12px 30px rgba(105,125,55,0.3);
   z-index: 30;
 }
 .cart-info { display: flex; flex-direction: column; gap: 2px; }
@@ -445,10 +445,10 @@ onMounted(async () => {
   border: none; cursor: pointer; padding: 12px 26px; border-radius: 14px;
   background: linear-gradient(135deg, var(--teal), var(--cyan));
   color: #fff; font-weight: 800; font-size: 15px;
-  box-shadow: 0 8px 18px rgba(0, 150, 136, 0.45); transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 8px 18px rgba(105,125,55,0.45); transition: transform 0.15s, box-shadow 0.15s;
 }
-.submit:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 11px 22px rgba(0, 150, 136, 0.6); }
-.submit:disabled { opacity: 0.55; cursor: default; background: #b8e6da; box-shadow: none; }
+.submit:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 11px 22px rgba(105,125,55,0.6); }
+.submit:disabled { opacity: 0.55; cursor: default; background: #d5e4a8; box-shadow: none; }
 .submit .btn-spin { margin-right: 8px; }
 
 @media (max-width: 600px) {

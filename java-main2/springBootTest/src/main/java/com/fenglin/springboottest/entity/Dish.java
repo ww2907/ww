@@ -29,6 +29,13 @@ public class Dish {
     /** 图标 emoji */
     private String emoji;
 
+    /**
+     * 菜品图片地址（后台「菜品管理」上传后写入）。
+     * 同源地址，形如 /api/uploads/dish-1699999999-ab12.webp；
+     * 为空时前端 utils/images.js 继续按菜名自动匹配图库，历史行为不变。
+     */
+    private String image;
+
     /** 描述 */
     private String description;
 

@@ -297,8 +297,8 @@ const FALLBACK_SHOP = [
   'shop-noodle', 'shop-hotpot', 'shop-fastfood', 'shop-light', 'shop-dessert', 'shop-tea'
 ]
 
-const SHOP_PALETTES = ['#00b894', '#0984e3', '#fab1a0', '#a29bfe', '#fdcb6e', '#00cec9']
-const DISH_PALETTES = ['#ff7675', '#fdcb6e', '#55efc4', '#74b9ff', '#fd79a8', '#fab1a0']
+const SHOP_PALETTES = ['#86ac3e', '#0984e3', '#fab1a0', '#a29bfe', '#fdcb6e', '#a6c85f']
+const DISH_PALETTES = ['#ff7675', '#fdcb6e', '#d4e5a0', '#74b9ff', '#fd79a8', '#fab1a0']
 
 const EMOJI_RULES = [
   [/火锅|麻辣烫|串串|冒菜/, '🍲'],

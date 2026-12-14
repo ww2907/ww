@@ -9,8 +9,8 @@ const menus = [
   { to: '/admin/nav', icon: '🧭', label: '导航管理', desc: '顶部 / 底部导航' },
   { to: '/admin/search', icon: '🔍', label: '搜索管理', desc: '搜索框与热词' },
   { to: '/admin/recommend', icon: '🔥', label: '推荐管理', desc: '首页推荐美食' },
-  { to: '/admin/dish', icon: '🍱', label: '菜品管理', desc: '分类与下单菜品' },
-  { to: '/admin/restaurant', icon: '🛵', label: '起送价管理', desc: '起送价 / 配送费' },
+  { to: '/admin/dish', icon: '🍱', label: '菜品管理', desc: '菜名 / 图片 / 增删改查' },
+  { to: '/admin/restaurant', icon: '🏪', label: '店铺管理', desc: '店名 / 图片 / 起送价' },
   { to: '/admin/price', icon: '📊', label: '数字管理', desc: '经营数据看板' },
   { to: '/admin/user', icon: '👥', label: '用户管理', desc: '用户信息展示' },
   { to: '/admin/order', icon: '🧾', label: '订单管理', desc: '下单点餐记录' },
@@ -80,16 +80,16 @@ function backHome() {
   display: flex;
   min-height: 100vh;
   background:
-    radial-gradient(1100px 560px at 88% -12%, rgba(0, 206, 201, 0.10), transparent 60%),
-    linear-gradient(180deg, #f5faf9 0%, #eef4f3 100%);
-  color: #1f2d2b;
+    radial-gradient(1100px 560px at 88% -12%, rgba(166,200,95,0.10), transparent 60%),
+    linear-gradient(180deg, #f7faec 0%, #f5f4e9 100%);
+  color: #3a4025;
 }
 /* 侧边栏 */
 .sidebar {
   width: 248px;
   flex: none;
-  background: linear-gradient(180deg, #0f3d39, #0c2f2c);
-  color: #cfeee8;
+  background: linear-gradient(180deg, #3f4a2c, #38421f);
+  color: #e6eed0;
   display: flex;
   flex-direction: column;
   padding: 22px 16px;
@@ -100,36 +100,36 @@ function backHome() {
 .logo { display: flex; align-items: center; gap: 12px; padding: 4px 8px 20px; }
 .logo .mark {
   width: 42px; height: 42px; border-radius: 12px;
-  background: linear-gradient(135deg, #00b894, #00cec9);
+  background: linear-gradient(135deg, #86ac3e, #a6c85f);
   display: grid; place-items: center; font-size: 22px;
 }
 .logo-text { display: flex; flex-direction: column; }
 .logo-text strong { color: #fff; font-size: 16px; }
-.logo-text small { color: #7fcfc4; font-size: 11px; margin-top: 2px; }
+.logo-text small { color: #9cc262; font-size: 11px; margin-top: 2px; }
 
 .menu { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; flex: 1; }
 .menu-item {
   display: flex; align-items: center; gap: 12px;
   padding: 11px 12px; border-radius: 12px;
-  color: #b9e3dc; text-decoration: none;
+  color: #d2e3a6; text-decoration: none;
   transition: background 0.15s, color 0.15s;
 }
 .menu-item .mi-icon { font-size: 19px; }
 .menu-item .mi-text { display: flex; flex-direction: column; line-height: 1.25; }
 .menu-item .mi-text strong { font-size: 14px; font-weight: 700; }
-.menu-item .mi-text small { font-size: 11px; color: #6fb8ad; }
-.menu-item:hover { background: rgba(0, 206, 201, 0.12); color: #fff; }
+.menu-item .mi-text small { font-size: 11px; color: #8cb152; }
+.menu-item:hover { background: rgba(166,200,95,0.12); color: #fff; }
 .menu-item.router-link-active {
-  background: linear-gradient(135deg, #00b894, #00cec9);
+  background: linear-gradient(135deg, #86ac3e, #a6c85f);
   color: #fff;
-  box-shadow: 0 8px 18px rgba(0, 150, 136, 0.4);
+  box-shadow: 0 8px 18px rgba(105,125,55,0.4);
 }
 .menu-item.router-link-active .mi-text small { color: rgba(255, 255, 255, 0.85); }
 
 .side-foot { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.1); }
 .ghost {
   border: 1px solid rgba(255,255,255,0.18);
-  background: transparent; color: #cdeee8;
+  background: transparent; color: #e4ebc9;
   padding: 9px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 600;
   transition: background 0.15s;
 }
@@ -142,19 +142,19 @@ function backHome() {
 .topbar {
   height: 62px; flex: none;
   display: flex; align-items: center; justify-content: space-between;
-  padding: 0 26px; background: #fff; border-bottom: 1px solid #e3ebee;
+  padding: 0 26px; background: #fff; border-bottom: 1px solid #ebeedb;
   position: sticky; top: 0; z-index: 10;
 }
-.crumb { display: flex; align-items: center; gap: 9px; font-weight: 800; color: #0c3d39; font-size: 15px; }
-.crumb .dot { width: 9px; height: 9px; border-radius: 50%; background: linear-gradient(135deg, #00b894, #00cec9); }
+.crumb { display: flex; align-items: center; gap: 9px; font-weight: 800; color: #3d4a28; font-size: 15px; }
+.crumb .dot { width: 9px; height: 9px; border-radius: 50%; background: linear-gradient(135deg, #86ac3e, #a6c85f); }
 .who { display: flex; align-items: center; gap: 10px; }
 .who .role { font-size: 12px; color: #7a8c89; }
 .who .avatar {
   width: 34px; height: 34px; border-radius: 50%;
-  background: linear-gradient(135deg, #00b894, #00cec9); color: #fff;
+  background: linear-gradient(135deg, #86ac3e, #a6c85f); color: #fff;
   display: grid; place-items: center; font-weight: 800;
 }
-.who .name { font-size: 14px; font-weight: 700; color: #0c3d39; }
+.who .name { font-size: 14px; font-weight: 700; color: #3d4a28; }
 
 .content { padding: 24px 26px 40px; overflow: auto; }
 

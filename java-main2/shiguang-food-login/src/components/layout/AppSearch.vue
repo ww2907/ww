@@ -159,7 +159,7 @@ const showPanel = computed(() => {
   background: rgba(255, 255, 255, 0.92);
   padding: 10px 12px 10px 16px;
   border-radius: 16px;
-  box-shadow: 0 8px 22px rgba(0, 150, 136, 0.18);
+  box-shadow: 0 8px 22px rgba(105,125,55,0.18);
   border: 1px solid rgba(255, 255, 255, 0.6);
 }
 .sh-search .s-icon { font-size: 16px; flex: none; }
@@ -196,10 +196,10 @@ const showPanel = computed(() => {
   font-weight: 800;
   font-size: 14px;
   font-family: inherit;
-  box-shadow: 0 6px 14px rgba(0, 150, 136, 0.35);
+  box-shadow: 0 6px 14px rgba(105,125,55,0.35);
   transition: transform 0.15s, box-shadow 0.15s;
 }
-.sh-search .s-btn:hover { transform: translateY(-1px); box-shadow: 0 9px 18px rgba(0, 150, 136, 0.5); }
+.sh-search .s-btn:hover { transform: translateY(-1px); box-shadow: 0 9px 18px rgba(105,125,55,0.5); }
 .sh-search .s-btn:active { transform: translateY(0); }
 
 /* 联想下拉 */
@@ -210,8 +210,8 @@ const showPanel = computed(() => {
   right: 0;
   background: #fff;
   border-radius: 16px;
-  box-shadow: 0 14px 34px rgba(0, 80, 70, 0.22);
-  border: 1px solid rgba(0, 184, 148, 0.18);
+  box-shadow: 0 14px 34px rgba(70,80,35,0.22);
+  border: 1px solid rgba(134,172,62,0.18);
   overflow: hidden;
   z-index: 50;
   max-height: 320px;
@@ -225,12 +225,12 @@ const showPanel = computed(() => {
   padding: 10px 12px; border-radius: 12px; cursor: pointer;
   transition: background 0.12s;
 }
-.sg-item:hover { background: rgba(0, 184, 148, 0.1); }
+.sg-item:hover { background: rgba(134,172,62,0.1); }
 /* 分组层级：店铺父行 + 缩进的菜品子行 */
 .sg-group-list { padding: 6px 6px 8px; }
 .sg-group { list-style: none; margin-bottom: 4px; }
 .sg-group:last-child { margin-bottom: 0; }
-.sg-shop-row { background: rgba(0, 184, 148, 0.06); }
+.sg-shop-row { background: rgba(134,172,62,0.06); }
 .sg-dish-list { list-style: none; margin: 2px 0 6px; padding: 0 0 0 26px; }
 .sg-dish-row { padding: 7px 10px 7px 8px; }
 .sg-dish-row:hover { background: rgba(255, 160, 60, 0.12); }
@@ -239,14 +239,14 @@ const showPanel = computed(() => {
 .sg-emoji-dish { width: 38px; height: 32px; border-radius: 9px; }
 .sg-emoji {
   width: 46px; height: 38px; flex: none; border-radius: 11px;
-  object-fit: cover; background: #eef4f3;
+  object-fit: cover; background: #f5f4e9;
 }
 .sg-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .sg-name { font-size: 14px; font-weight: 800; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-sub { font-size: 11px; color: var(--muted); }
 .sg-tag {
   flex: none; font-size: 11px; font-weight: 800; color: var(--deep);
-  background: rgba(0, 184, 148, 0.14); padding: 3px 9px; border-radius: 999px;
+  background: rgba(134,172,62,0.14); padding: 3px 9px; border-radius: 999px;
 }
 
 .sg-fade-enter-active, .sg-fade-leave-active { transition: opacity 0.18s ease, transform 0.18s ease; }
@@ -259,7 +259,7 @@ const showPanel = computed(() => {
   font-size: 12px;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.95);
-  text-shadow: 0 1px 6px rgba(0, 70, 62, 0.45);
+  text-shadow: 0 1px 6px rgba(60,72,32,0.45);
   text-align: left;
 }
 </style>

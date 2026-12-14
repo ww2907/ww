@@ -32,6 +32,9 @@ public class AdminDishVO {
     /** 图标 emoji */
     private String emoji;
 
+    /** 菜品图片地址（同源，/api/uploads/...），为空则前台按菜名自动配图 */
+    private String image;
+
     /** 所属三级分类 id */
     private Long categoryId;
 

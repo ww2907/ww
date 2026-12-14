@@ -125,10 +125,10 @@ onUnmounted(() => {
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: 16px; padding: 12px 16px; cursor: pointer;
-  box-shadow: 0 8px 22px rgba(0, 150, 136, 0.18);
+  box-shadow: 0 8px 22px rgba(105,125,55,0.18);
   font-family: inherit; text-align: left;
 }
-.loc-bar:hover { box-shadow: 0 10px 26px rgba(0, 150, 136, 0.28); }
+.loc-bar:hover { box-shadow: 0 10px 26px rgba(105,125,55,0.28); }
 .loc-icon { font-size: 22px; flex: none; }
 .loc-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .loc-title { font-size: 11px; color: var(--muted); font-weight: 700; }
@@ -142,8 +142,8 @@ onUnmounted(() => {
 .loc-panel {
   position: absolute; top: calc(100% + 8px); left: 0; right: 0;
   background: #fff; border-radius: 16px; overflow: hidden;
-  box-shadow: 0 14px 34px rgba(0, 80, 70, 0.22);
-  border: 1px solid rgba(0, 184, 148, 0.18);
+  box-shadow: 0 14px 34px rgba(70,80,35,0.22);
+  border: 1px solid rgba(134,172,62,0.18);
 }
 .loc-panel-head {
   display: flex; align-items: center; justify-content: space-between;
@@ -152,10 +152,10 @@ onUnmounted(() => {
 .lp-title { font-size: 13px; font-weight: 900; color: var(--deep); }
 .lp-locate {
   border: none; cursor: pointer; padding: 6px 12px; border-radius: 10px;
-  background: rgba(0, 184, 148, 0.12); color: var(--deep);
+  background: rgba(134,172,62,0.12); color: var(--deep);
   font-size: 12px; font-weight: 800; font-family: inherit;
 }
-.lp-locate:hover { background: rgba(0, 184, 148, 0.22); }
+.lp-locate:hover { background: rgba(134,172,62,0.22); }
 .lp-locate:disabled { opacity: 0.6; }
 
 .lp-list { list-style: none; max-height: 280px; overflow-y: auto; }
@@ -163,11 +163,11 @@ onUnmounted(() => {
   display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px;
   cursor: pointer; transition: background 0.12s;
 }
-.lp-item:hover { background: rgba(0, 184, 148, 0.08); }
-.lp-item.active { background: rgba(0, 184, 148, 0.1); }
+.lp-item:hover { background: rgba(134,172,62,0.08); }
+.lp-item.active { background: rgba(134,172,62,0.1); }
 .lp-tag {
   flex: none; font-size: 11px; font-weight: 800; color: var(--deep);
-  background: rgba(0, 184, 148, 0.14); padding: 3px 8px; border-radius: 7px; margin-top: 1px;
+  background: rgba(134,172,62,0.14); padding: 3px 8px; border-radius: 7px; margin-top: 1px;
 }
 .lp-main { flex: 1; min-width: 0; }
 .lp-line1 { font-size: 13px; font-weight: 800; color: var(--ink); }

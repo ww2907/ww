@@ -178,13 +178,13 @@ const addresses = computed(() => getAddresses())
 <style scoped>
 .am-mask {
   position: fixed; inset: 0; z-index: 1000;
-  background: rgba(6, 50, 46, 0.45); backdrop-filter: blur(3px);
+  background: rgba(50,58,32,0.45); backdrop-filter: blur(3px);
   display: flex; align-items: center; justify-content: center; padding: 16px;
 }
 .am-modal {
   position: relative; width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto;
   background: #fff; border-radius: 22px; padding: 20px;
-  box-shadow: 0 18px 50px rgba(0, 80, 70, 0.32);
+  box-shadow: 0 18px 50px rgba(70,80,35,0.32);
 }
 .am-close {
   position: absolute; top: 14px; right: 14px;
@@ -194,10 +194,10 @@ const addresses = computed(() => getAddresses())
 .am-close:hover { background: rgba(0,0,0,0.12); }
 .am-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
 .am-back {
-  border: none; background: rgba(0,184,148,0.12); color: var(--deep);
+  border: none; background: rgba(134,172,62,0.12); color: var(--deep);
   width: 32px; height: 32px; border-radius: 10px; font-size: 18px; font-weight: 800; cursor: pointer;
 }
-.am-back:hover { background: rgba(0,184,148,0.25); }
+.am-back:hover { background: rgba(134,172,62,0.25); }
 .am-title { font-size: 18px; font-weight: 900; color: var(--deep); flex: 1; }
 .am-add {
   border: none; cursor: pointer; padding: 8px 14px; border-radius: 11px;
@@ -217,7 +217,7 @@ const addresses = computed(() => getAddresses())
 .am-phone { font-size: 13px; color: var(--muted); }
 .am-tag {
   font-size: 11px; font-weight: 800; color: var(--deep);
-  background: rgba(0,184,148,0.12); padding: 2px 9px; border-radius: 999px;
+  background: rgba(134,172,62,0.12); padding: 2px 9px; border-radius: 999px;
 }
 .am-default {
   font-size: 11px; font-weight: 800; color: #fff;
@@ -238,7 +238,7 @@ const addresses = computed(() => getAddresses())
   border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
   font-size: 14px; color: var(--ink); font-family: inherit; outline: none; background: #fff; width: 100%;
 }
-.am-input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(0,184,148,0.18); }
+.am-input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(134,172,62,0.18); }
 .am-textarea { resize: none; }
 .am-tags { display: flex; gap: 8px; }
 .am-tag {
@@ -251,7 +251,7 @@ const addresses = computed(() => getAddresses())
   width: 100%; border: none; cursor: pointer; padding: 13px 0; border-radius: 14px;
   background: linear-gradient(135deg, var(--teal), var(--cyan)); color: #fff;
   font-weight: 800; font-size: 15px; font-family: inherit; margin-top: 4px;
-  box-shadow: 0 8px 18px rgba(0,150,136,0.4);
+  box-shadow: 0 8px 18px rgba(105,125,55,0.4);
 }
 .am-save:hover { transform: translateY(-1px); }
 .am-save:disabled { cursor: not-allowed; opacity: 0.72; transform: none; }

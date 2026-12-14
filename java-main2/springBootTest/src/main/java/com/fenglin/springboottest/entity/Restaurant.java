@@ -24,6 +24,13 @@ public class Restaurant {
     /** 图标 emoji */
     private String emoji;
 
+    /**
+     * 店铺门头图地址（后台「店铺管理」上传后写入）。
+     * 同源地址，形如 /api/uploads/shop-1699999999-ab12.webp；
+     * 为空时前端仍按店名自动匹配图库。
+     */
+    private String image;
+
     /** 评分（如 4.8） */
     private BigDecimal rating;
 

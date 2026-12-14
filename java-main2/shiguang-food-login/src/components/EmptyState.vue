@@ -15,8 +15,8 @@ defineProps({
       <svg viewBox="0 0 220 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
           <linearGradient id="esGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#00b894" />
-            <stop offset="100%" stop-color="#00cec9" />
+            <stop offset="0%" stop-color="#86ac3e" />
+            <stop offset="100%" stop-color="#a6c85f" />
           </linearGradient>
         </defs>
         <circle cx="110" cy="80" r="62" fill="url(#esGrad)" opacity="0.12" />

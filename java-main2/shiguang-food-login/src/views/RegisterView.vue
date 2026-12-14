@@ -258,13 +258,13 @@ onUnmounted(() => clearTimeout(toastTimer))
   border-radius: 14px;
   font-size: 15px;
   color: var(--ink);
-  background: #f7fffc;
+  background: #f7f9ec;
   transition: border-color 0.25s, box-shadow 0.25s;
   outline: none;
 }
 .field input:focus {
   border-color: var(--cyan);
-  box-shadow: 0 0 0 4px rgba(0, 206, 201, 0.18), 0 0 18px rgba(85, 239, 196, 0.3);
+  box-shadow: 0 0 0 4px rgba(166,200,95,0.18), 0 0 18px rgba(190,216,130,0.3);
 }
 .field .icon {
   position: absolute;
@@ -304,7 +304,7 @@ onUnmounted(() => clearTimeout(toastTimer))
 }
 .captcha-img:hover { border-color: var(--cyan); }
 .captcha-ph {
-  background: #e6fffa;
+  background: #f1f6dc;
   color: var(--teal);
   font-size: 12px;
   font-weight: 700;
@@ -359,7 +359,7 @@ onUnmounted(() => clearTimeout(toastTimer))
   font-weight: 800;
   letter-spacing: 1px;
   cursor: pointer;
-  box-shadow: 0 10px 24px rgba(0, 150, 136, 0.4);
+  box-shadow: 0 10px 24px rgba(105,125,55,0.4);
   transition: transform 0.15s, box-shadow 0.15s;
 }
 .btn-primary::after {
@@ -374,7 +374,7 @@ onUnmounted(() => clearTimeout(toastTimer))
   animation: shimmer 3.2s infinite;
 }
 @keyframes shimmer { 0% { left: -130%; } 55%, 100% { left: 140%; } }
-.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0, 150, 136, 0.55); }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(105,125,55,0.55); }
 .btn-primary:active { transform: translateY(0); }
 .btn-primary.loading { pointer-events: none; opacity: 0.85; }
 .spinner {
@@ -403,7 +403,7 @@ onUnmounted(() => clearTimeout(toastTimer))
   padding: 14px 26px;
   border-radius: 14px;
   font-weight: 700;
-  box-shadow: 0 10px 30px rgba(0, 150, 136, 0.45);
+  box-shadow: 0 10px 30px rgba(105,125,55,0.45);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.3s, transform 0.3s;

@@ -462,7 +462,15 @@ public class AdminService implements CommandLineRunner {
             m.put("id", r.getId());
             m.put("name", r.getName());
             m.put("emoji", nvl(r.getEmoji()));
+            // 图片与基础资料：后台「店铺管理」除了起送价，还要能改店名 / 门头图 / 简介 / 分类
+            m.put("image", nvl(r.getImage()));
             m.put("cat", nvl(r.getCat()));
+            m.put("categoryId", r.getCategoryId() == null ? 0 : r.getCategoryId());
+            m.put("desc", nvl(r.getDescription()));
+            m.put("tags", nvl(r.getTags()));
+            m.put("sort", r.getSort() == null ? 0 : r.getSort());
+            m.put("rating", r.getRating() == null ? BigDecimal.ZERO : r.getRating());
+            m.put("distance", nvl(r.getDistance()));
             m.put("minOrder", r.getMinOrder() == null ? BigDecimal.ZERO : r.getMinOrder());
             m.put("deliveryFee", r.getDeliveryFee() == null ? BigDecimal.ZERO : r.getDeliveryFee());
             m.put("eta", nvl(r.getEta()));
@@ -470,6 +478,228 @@ public class AdminService implements CommandLineRunner {
             out.add(m);
         }
         return out;
+    }
+
+    /**
+     * 新增 / 编辑店铺（写 restaurant 表）。
+     *
+     * <p>后台「店铺管理」的完整增删改查入口：name 必填，image / 简介 / 分类 / 评分 / 起送价等
+     * 缺省时保持原值（新增时用表默认值），因此同一个接口既能整体保存，也能只改一两个字段。</p>
+     *
+     * <p>店铺是前台首页、搜索、店铺页的唯一数据源，改完立刻生效，不需要额外同步。</p>
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String, Object> saveRestaurant(Map<String, Object> body) {
+        if (body == null) {
+            throw new BusinessException("缺少店铺信息");
+        }
+        Object idRaw = body.get("id");
+        Long id = null;
+        if (idRaw != null && !String.valueOf(idRaw).trim().isEmpty()) {
+            try {
+                id = Long.valueOf(String.valueOf(idRaw).trim());
+            } catch (NumberFormatException e) {
+                throw new BusinessException("店铺 id 格式不正确");
+            }
+        }
+
+        Restaurant r;
+        boolean isNew = (id == null);
+        if (isNew) {
+            r = new Restaurant();
+        } else {
+            r = restaurantMapper.selectById(id);
+            if (r == null) {
+                throw new BusinessException(404, "店铺不存在（id=" + id + "）");
+            }
+        }
+
+        String name = strOrNull(body.get("name"));
+        if (name == null || name.isEmpty()) {
+            throw new BusinessException("店铺名称不能为空");
+        }
+        if (name.length() > 32) {
+            throw new BusinessException("店铺名称最多 32 个字");
+        }
+        r.setName(name);
+
+        if (body.containsKey("image")) {
+            String image = strOrNull(body.get("image"));
+            if (image != null && image.length() > 255) {
+                throw new BusinessException("图片地址过长（最多 255 字符）");
+            }
+            r.setImage(image == null ? "" : image);
+        } else if (isNew) {
+            r.setImage("");
+        }
+
+        if (body.containsKey("emoji")) {
+            r.setEmoji(strOrNull(body.get("emoji")));
+        }
+
+        if (body.containsKey("cat")) {
+            String cat = strOrNull(body.get("cat"));
+            if (cat != null && cat.length() > 16) {
+                throw new BusinessException("分类名称最多 16 个字");
+            }
+            r.setCat(cat);
+        }
+
+        if (body.containsKey("categoryId")) {
+            String cid = strOrNull(body.get("categoryId"));
+            r.setCategoryId(cid == null || cid.isEmpty() ? 0L : Long.valueOf(cid));
+        }
+
+        if (body.containsKey("desc") || body.containsKey("description")) {
+            Object raw = body.containsKey("desc") ? body.get("desc") : body.get("description");
+            String desc = strOrNull(raw);
+            if (desc != null && desc.length() > 200) {
+                throw new BusinessException("店铺简介最多 200 个字");
+            }
+            r.setDescription(desc == null ? "" : desc);
+        }
+
+        if (body.containsKey("tags")) {
+            r.setTags(joinTags(body.get("tags")));
+        }
+
+        if (body.containsKey("sort")) {
+            r.setSort(parseIntOrDefault(body.get("sort"), r.getSort() == null ? 0 : r.getSort(), "排序"));
+        }
+
+        if (body.containsKey("rating")) {
+            String ratingText = strOrNull(body.get("rating"));
+            if (ratingText != null) {
+                BigDecimal rating;
+                try {
+                    rating = new BigDecimal(ratingText);
+                } catch (NumberFormatException e) {
+                    throw new BusinessException("评分格式不正确，请填 0 ~ 5 的数字");
+                }
+                if (rating.compareTo(BigDecimal.ZERO) < 0 || rating.compareTo(new BigDecimal("5")) > 0) {
+                    throw new BusinessException("评分需在 0 ~ 5 之间");
+                }
+                r.setRating(rating.setScale(1, RoundingMode.HALF_UP));
+            }
+        }
+
+        if (body.containsKey("distance")) {
+            String distance = strOrNull(body.get("distance"));
+            if (distance != null && distance.length() > 16) {
+                throw new BusinessException("距离文案最多 16 个字");
+            }
+            r.setDistance(distance == null ? "" : distance);
+        }
+
+        if (body.containsKey("minOrder")) {
+            r.setMinOrder(parseAdminMoney(body.get("minOrder"), "起送价", new BigDecimal("999"))
+                    .setScale(2, RoundingMode.HALF_UP));
+        } else if (isNew) {
+            r.setMinOrder(new BigDecimal("20.00"));
+        }
+
+        if (body.containsKey("deliveryFee")) {
+            r.setDeliveryFee(parseAdminMoney(body.get("deliveryFee"), "配送费", new BigDecimal("99"))
+                    .setScale(2, RoundingMode.HALF_UP));
+        } else if (isNew) {
+            r.setDeliveryFee(BigDecimal.ZERO);
+        }
+
+        if (body.containsKey("eta")) {
+            String eta = strOrNull(body.get("eta"));
+            if (eta != null && eta.length() > 16) {
+                throw new BusinessException("送达时间文案最多 16 个字");
+            }
+            r.setEta(eta == null ? "" : eta);
+        } else if (isNew) {
+            r.setEta("30分钟");
+        }
+
+        if (body.containsKey("openStatus")) {
+            int v = parseIntOrDefault(body.get("openStatus"), 1, "营业状态");
+            if (v != 0 && v != 1) {
+                throw new BusinessException("营业状态只能是 1（营业中）或 0（已打烊）");
+            }
+            r.setOpenStatus(v);
+        } else if (isNew) {
+            r.setOpenStatus(1);
+        }
+
+        if (isNew) {
+            restaurantMapper.insert(r);
+        } else {
+            restaurantMapper.updateById(r);
+        }
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", r.getId());
+        out.put("name", r.getName());
+        out.put("image", nvl(r.getImage()));
+        return out;
+    }
+
+    /**
+     * 删除店铺：连带清掉店内菜品（dish.restaurant_id），避免留下孤儿菜。
+     * 订单表里存的是 restaurant_name 快照、且无外键，历史订单不受影响。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String, Object> removeRestaurant(Long id) {
+        if (id == null) {
+            throw new BusinessException("缺少店铺 id");
+        }
+        Restaurant store = restaurantMapper.selectById(id);
+        if (store == null) {
+            throw new BusinessException(404, "店铺不存在");
+        }
+        int dishCount = dishMapper.delete(new QueryWrapper<Dish>().eq("restaurant_id", id));
+        restaurantMapper.deleteById(id);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", id);
+        out.put("name", store.getName());
+        out.put("removedDishes", dishCount);
+        return out;
+    }
+
+    /** 后台表单里的字符串字段：空白统一转 null，避免 " " 被当成有效值写库 */
+    private String strOrNull(Object v) {
+        if (v == null) {
+            return null;
+        }
+        String s = String.valueOf(v).trim();
+        return s.isEmpty() ? null : s;
+    }
+
+    /** 标签既接受 "a,b" 字符串，也接受 ["a","b"] 数组，统一存成逗号分隔 */
+    private String joinTags(Object v) {
+        if (v == null) {
+            return "";
+        }
+        if (v instanceof Collection) {
+            StringBuilder sb = new StringBuilder();
+            for (Object o : (Collection<?>) v) {
+                String s = strOrNull(o);
+                if (s == null) {
+                    continue;
+                }
+                if (sb.length() > 0) {
+                    sb.append(',');
+                }
+                sb.append(s);
+            }
+            return sb.toString();
+        }
+        return String.valueOf(v).trim();
+    }
+
+    private int parseIntOrDefault(Object v, int fallback, String label) {
+        if (v == null || String.valueOf(v).trim().isEmpty()) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(String.valueOf(v).trim());
+        } catch (NumberFormatException e) {
+            throw new BusinessException(label + "必须是整数");
+        }
     }
 
     /**
@@ -632,6 +862,7 @@ public class AdminService implements CommandLineRunner {
             vo.setName(d.getName());
             vo.setPrice(d.getPrice());
             vo.setEmoji(d.getEmoji());
+            vo.setImage(d.getImage());
             vo.setCategoryId(d.getCategoryId());
             vo.setCategoryName(catNames.getOrDefault(d.getCategoryId(), "未分类"));
             vo.setDescription(d.getDescription());
@@ -668,6 +899,14 @@ public class AdminService implements CommandLineRunner {
         d.setName(vo.getName().trim());
         d.setPrice(vo.getPrice() == null ? BigDecimal.ZERO : vo.getPrice().setScale(2, RoundingMode.HALF_UP));
         d.setEmoji(vo.getEmoji());
+        if (vo.getImage() != null) {
+            String image = vo.getImage().trim();
+            if (image.length() > 255) {
+                throw new BusinessException("图片地址过长（最多 255 字符）");
+            }
+            // 传空串表示「清空自定义图，回到按菜名自动配图」
+            d.setImage(image);
+        }
         d.setCategoryId(vo.getCategoryId());
         d.setDescription(vo.getDescription());
         d.setSort(vo.getSort());

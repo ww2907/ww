@@ -184,7 +184,7 @@ onUnmounted(() => clearTimeout(toastTimer))
   margin: 0 auto 14px;
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(0, 184, 148, 0.12);
+  background: rgba(134,172,62,0.12);
   color: var(--deep);
   font-size: 13px;
   font-weight: 700;
@@ -209,13 +209,13 @@ onUnmounted(() => clearTimeout(toastTimer))
   border-radius: 14px;
   font-size: 15px;
   color: var(--ink);
-  background: #f7fffc;
+  background: #f7f9ec;
   transition: border-color 0.25s, box-shadow 0.25s;
   outline: none;
 }
 .field input:focus {
   border-color: var(--cyan);
-  box-shadow: 0 0 0 4px rgba(0, 206, 201, 0.18), 0 0 18px rgba(85, 239, 196, 0.3);
+  box-shadow: 0 0 0 4px rgba(166,200,95,0.18), 0 0 18px rgba(190,216,130,0.3);
 }
 .field .icon {
   position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
@@ -241,10 +241,10 @@ onUnmounted(() => clearTimeout(toastTimer))
   width: 100%; padding: 15px; border: none; border-radius: 14px;
   background: linear-gradient(135deg, var(--teal), var(--cyan));
   color: #fff; font-size: 16px; font-weight: 800; letter-spacing: 1px; cursor: pointer;
-  box-shadow: 0 10px 24px rgba(0, 150, 136, 0.4);
+  box-shadow: 0 10px 24px rgba(105,125,55,0.4);
   transition: transform 0.15s, box-shadow 0.15s;
 }
-.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0, 150, 136, 0.55); }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(105,125,55,0.55); }
 .btn-primary:active { transform: translateY(0); }
 .btn-primary.loading { pointer-events: none; opacity: 0.85; }
 .spinner {
@@ -267,7 +267,7 @@ onUnmounted(() => clearTimeout(toastTimer))
   transform: translateX(-50%) translateY(-20px) scale(0.95);
   background: linear-gradient(135deg, var(--teal), var(--cyan));
   color: #fff; padding: 14px 26px; border-radius: 14px; font-weight: 700;
-  box-shadow: 0 10px 30px rgba(0, 150, 136, 0.45);
+  box-shadow: 0 10px 30px rgba(105,125,55,0.45);
   opacity: 0; pointer-events: none; transition: opacity 0.3s, transform 0.3s; z-index: 999;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
@@ -277,7 +277,7 @@ onUnmounted(() => clearTimeout(toastTimer))
 .captcha-img {
   width: 132px; height: 44px; flex: 0 0 auto;
   border: 1.5px solid var(--line); border-radius: 12px;
-  background: #f0faf7; cursor: pointer; object-fit: cover;
+  background: #f6f9ea; cursor: pointer; object-fit: cover;
 }
 .captcha-img:hover { border-color: var(--teal); }
 </style>

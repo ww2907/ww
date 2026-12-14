@@ -15,6 +15,10 @@ public class RestaurantVO {
     private Long id;
     private String name;
     private String emoji;
+
+    /** 店铺门头图（后台可编辑；为空时前端按店名自动配图） */
+    private String image;
+
     private Double rating;
     private String desc;
     private String cat;

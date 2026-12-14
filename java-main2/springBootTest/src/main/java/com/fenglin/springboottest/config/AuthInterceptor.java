@@ -49,6 +49,11 @@ public class AuthInterceptor implements HandlerInterceptor {
         if (!path.startsWith("/api/")) {
             return true;
         }
+        // 后台上传的图片：由 <img src> 直接加载，带不上 Authorization 头，
+        // 只放行 GET（上传本身仍要走 /api/admin/upload 的令牌校验）
+        if ("GET".equalsIgnoreCase(method) && path.startsWith("/api/uploads/")) {
+            return true;
+        }
         // 只放行确实需要匿名的入口；登出、配置查询等仍走令牌校验。
         if (path.equals("/api/auth/captcha")
                 || path.equals("/api/auth/login")

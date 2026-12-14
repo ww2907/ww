@@ -87,10 +87,10 @@ function genMockCaptcha() {
   // 用 SVG 模拟验证码图片
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="132" height="44">` +
-    `<rect width="100%" height="100%" fill="#f0faf7"/>` +
-    `<line x1="8" y1="36" x2="120" y2="10" stroke="#9ad9c9" stroke-width="2"/>` +
-    `<line x1="20" y1="6" x2="110" y2="40" stroke="#b8e6da" stroke-width="2"/>` +
-    `<text x="66" y="30" text-anchor="middle" font-family="Arial" font-size="28" font-weight="bold" fill="#0d8f81" letter-spacing="8">${code}</text></svg>`
+    `<rect width="100%" height="100%" fill="#f6f9ea"/>` +
+    `<line x1="8" y1="36" x2="120" y2="10" stroke="#c1d989" stroke-width="2"/>` +
+    `<line x1="20" y1="6" x2="110" y2="40" stroke="#d5e4a8" stroke-width="2"/>` +
+    `<text x="66" y="30" text-anchor="middle" font-family="Arial" font-size="28" font-weight="bold" fill="#82ac42" letter-spacing="8">${code}</text></svg>`
   return {
     captchaId: 'mock-' + Date.now(),
     image: 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)))

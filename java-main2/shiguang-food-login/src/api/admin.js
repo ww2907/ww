@@ -1,4 +1,4 @@
-import { mockFallbackEnabled } from './authHeaders.js'
+import { mockFallbackEnabled, authHeaders } from './authHeaders.js'
 
 // ============================================================
 // 后台管理系统 - 接口层
@@ -26,6 +26,7 @@ export const ADMIN_ENDPOINTS = {
   restaurantOptions: '/admin/restaurant/options',
   restaurant: '/admin/restaurant',
   minOrderLogs: '/admin/restaurant/min-order-logs',
+  upload: '/admin/upload',
   stats: '/admin/stats',
   user: '/admin/user',
   order: '/admin/order',
@@ -210,8 +211,9 @@ export async function listDishes(restaurantId) {
     await delay(150)
     const list = clone(adminData.dishes)
     if (!restaurantId) return list
-    const hit = list.filter((d) => d.restaurantId === restaurantId)
-    return hit.length ? hit : list
+    // 严格按店铺过滤：删空一家店的菜后应显示空列表，而不是回退成"全店菜品"。
+    // mock 的兜底菜品没有 restaurantId，统一归到占位店铺（id=0）。
+    return list.filter((d) => Number(d.restaurantId || 0) === Number(restaurantId || 0))
   }
   return httpReq('get', ADMIN_ENDPOINTS.dish, null, restaurantId ? { restaurantId } : undefined)
 }
@@ -260,10 +262,11 @@ function writeDeliveryLogs(list) {
   try { localStorage.setItem(MOCK_DELIVERY_LOG_KEY, JSON.stringify(list.slice(0, 50))) } catch (e) { /* ignore */ }
 }
 
-/** 店铺列表（含起送价 / 配送费 / 营业状态）：GET /admin/restaurant */
-export async function listAdminRestaurants() {
-  if (!ADMIN_USE_MOCK) return httpReq('get', ADMIN_ENDPOINTS.restaurant)
-  await delay(150)
+// mock 模式下店铺的可写副本：首次读取时用 MOCK_RESTAURANTS 播种，
+// 之后的新增 / 改名 / 换图 / 删除都写这份 localStorage，刷新不丢。
+const MOCK_RESTAURANT_DB_KEY = 'shiguang_admin_restaurants'
+
+function seedMockRestaurants() {
   const ov = readDeliveryMap()
   return MOCK_RESTAURANTS.map((r) => {
     const x = enrichRestaurant(r)
@@ -271,14 +274,129 @@ export async function listAdminRestaurants() {
     return {
       id: r.id,
       name: r.name,
-      emoji: r.emoji,
-      cat: r.cat,
+      emoji: r.emoji || '',
+      image: r.image || '',
+      cat: r.cat || '',
+      categoryId: r.categoryId || 0,
+      desc: r.desc || '',
+      tags: r.tags || '',
+      sort: r.sort || 0,
+      rating: x.rating,
+      distance: x.distance,
       minOrder: o.minOrder != null ? o.minOrder : x.minOrder,
       deliveryFee: o.deliveryFee != null ? o.deliveryFee : x.deliveryFee,
       eta: o.eta != null && o.eta !== '' ? o.eta : x.eta,
       openStatus: o.openStatus != null ? o.openStatus : x.openStatus
     }
   })
+}
+
+function readMockRestaurantDb() {
+  try {
+    const raw = localStorage.getItem(MOCK_RESTAURANT_DB_KEY)
+    if (raw) {
+      const list = JSON.parse(raw)
+      if (Array.isArray(list)) return list
+    }
+  } catch (e) { /* ignore */ }
+  const seeded = seedMockRestaurants()
+  writeMockRestaurantDb(seeded)
+  return seeded
+}
+
+function writeMockRestaurantDb(list) {
+  try { localStorage.setItem(MOCK_RESTAURANT_DB_KEY, JSON.stringify(list)) } catch (e) { /* ignore */ }
+}
+
+/** 店铺列表（含店名 / 门头图 / 分类 / 简介 / 起送价 / 营业状态）：GET /admin/restaurant */
+export async function listAdminRestaurants() {
+  if (!ADMIN_USE_MOCK) return httpReq('get', ADMIN_ENDPOINTS.restaurant)
+  await delay(150)
+  return clone(readMockRestaurantDb())
+}
+
+/**
+ * 新增 / 编辑店铺：POST | PUT /admin/restaurant
+ * @param {object} payload { id?, name, image?, emoji?, cat?, categoryId?, desc?, tags?, sort?, rating?, distance?, minOrder?, deliveryFee?, eta?, openStatus? }
+ */
+export async function saveRestaurant(payload) {
+  if (!ADMIN_USE_MOCK) {
+    return httpReq(payload && payload.id ? 'put' : 'post', ADMIN_ENDPOINTS.restaurant, payload)
+  }
+  await delay(180)
+  const name = String(payload?.name || '').trim()
+  if (!name) throw new Error('店铺名称不能为空')
+  const list = readMockRestaurantDb()
+  if (payload.id) {
+    const i = list.findIndex((r) => Number(r.id) === Number(payload.id))
+    if (i < 0) throw new Error('店铺不存在')
+    list[i] = { ...list[i], ...payload, name }
+    writeMockRestaurantDb(list)
+    return { id: list[i].id, name }
+  }
+  const id = Math.max(0, ...list.map((r) => Number(r.id) || 0)) + 1
+  const row = {
+    id, name, emoji: '', image: '', cat: '', categoryId: 0, desc: '', tags: '',
+    sort: 0, rating: 4.5, distance: '', minOrder: 20, deliveryFee: 0,
+    eta: '30分钟', openStatus: 1, ...payload
+  }
+  list.push(row)
+  writeMockRestaurantDb(list)
+  return { id, name }
+}
+
+/** 删除店铺（连带店内菜品）：DELETE /admin/restaurant/{id} */
+export async function removeRestaurant(id) {
+  if (!ADMIN_USE_MOCK) return httpReq('delete', ADMIN_ENDPOINTS.restaurant + '/' + id)
+  await delay(150)
+  const list = readMockRestaurantDb()
+  const hit = list.find((r) => Number(r.id) === Number(id))
+  if (!hit) throw new Error('店铺不存在')
+  writeMockRestaurantDb(list.filter((r) => Number(r.id) !== Number(id)))
+  adminData.dishes = adminData.dishes.filter((d) => Number(d.restaurantId) !== Number(id))
+  persistAdminData()
+  return { id: Number(id), name: hit.name }
+}
+
+/**
+ * 上传图片：POST /admin/upload（multipart: file + kind）
+ * @param {File} file 图片文件
+ * @param {'dish'|'shop'} kind 用于文件名前缀，便于运维区分
+ * @returns {Promise<{url: string}>} 同源地址，直接写进 dish.image / restaurant.image
+ */
+export async function uploadImage(file, kind = 'dish') {
+  if (!file) throw new Error('请选择图片')
+  if (ADMIN_USE_MOCK) {
+    // mock 模式没有后端落盘，转成 data URL 演示（utils/images.js 允许 data:image/*）
+    await delay(250)
+    const url = await new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result || ''))
+      reader.onerror = () => reject(new Error('读取图片失败'))
+      reader.readAsDataURL(file)
+    })
+    if (!url) throw new Error('读取图片失败')
+    return { url }
+  }
+
+  // 上传要带 multipart，不能沿用默认的 application/json，这里单独建一个实例
+  const { default: axios } = await import('axios')
+  const form = new FormData()
+  form.append('file', file)
+  form.append('kind', kind)
+  let res
+  try {
+    res = await axios.post(ADMIN_API_BASE + ADMIN_ENDPOINTS.upload, form, {
+      timeout: 30000,
+      headers: authHeaders(true)
+    })
+  } catch (e) {
+    throw new Error(e.response?.data?.message || e.message || '图片上传失败')
+  }
+  if (!res.data || res.data.code !== 0) {
+    throw new Error(res.data?.message || '图片上传失败')
+  }
+  return res.data.data || {}
 }
 
 /** 改起送价 / 配送费：PUT /admin/restaurant/{id}/delivery  body: { minOrder, deliveryFee, eta?, openStatus?, operator? } */
@@ -302,6 +420,14 @@ export async function updateRestaurantDelivery(id, payload) {
   const ov = readDeliveryMap()
   ov[id] = { minOrder, deliveryFee, eta, openStatus }
   writeDeliveryMap(ov)
+
+  // 同步写店铺副本，避免下次列表读到旧的起送价（前台 mock 仍读 shiguang_shop_delivery）
+  const db = readMockRestaurantDb()
+  const di = db.findIndex((r) => Number(r.id) === Number(id))
+  if (di >= 0) {
+    db[di] = { ...db[di], minOrder, deliveryFee, eta, openStatus }
+    writeMockRestaurantDb(db)
+  }
 
   if (Number(cur.minOrder) !== minOrder || Number(cur.deliveryFee) !== deliveryFee) {
     const logs = readDeliveryLogs()

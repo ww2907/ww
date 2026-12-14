@@ -236,15 +236,15 @@ onUnmounted(() => {
 .chat-page {
   min-height: 100vh;
   position: relative;
-  background: linear-gradient(180deg, #f3fbf9 0%, #eef7f5 100%);
+  background: linear-gradient(180deg, #f3fbf9 0%, #f4f6e8 100%);
   color: var(--ink);
   overflow-x: hidden;
 }
 .chat-bg {
   position: fixed; inset: 0; pointer-events: none;
   background:
-    radial-gradient(720px 380px at 12% -8%, rgba(0, 184, 148, 0.14), transparent 62%),
-    radial-gradient(640px 360px at 92% 4%, rgba(0, 206, 201, 0.12), transparent 60%);
+    radial-gradient(720px 380px at 12% -8%, rgba(134,172,62,0.14), transparent 62%),
+    radial-gradient(640px 360px at 92% 4%, rgba(166,200,95,0.12), transparent 60%);
 }
 .chat-shell {
   position: relative;
@@ -262,19 +262,19 @@ onUnmounted(() => {
   border: 1px solid var(--line);
   border-radius: 18px;
   padding: 14px 16px;
-  box-shadow: 0 10px 26px rgba(15, 61, 57, 0.08);
+  box-shadow: 0 10px 26px rgba(63,74,44,0.08);
 }
 .back {
   border: 1px solid var(--line); background: #fff; color: var(--deep);
   border-radius: 999px; padding: 8px 13px; font-size: 12px; font-weight: 800;
   cursor: pointer; font-family: inherit; flex: none;
 }
-.back:hover { background: rgba(0, 184, 148, 0.08); }
+.back:hover { background: rgba(134,172,62,0.08); }
 .who { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
 .avatar {
   width: 42px; height: 42px; border-radius: 13px; flex: none;
   object-fit: cover;
-  background: linear-gradient(135deg, rgba(0, 184, 148, 0.18), rgba(0, 206, 201, 0.18));
+  background: linear-gradient(135deg, rgba(134,172,62,0.18), rgba(166,200,95,0.18));
 }
 .who-text { display: flex; flex-direction: column; min-width: 0; }
 .who-text strong { font-size: 15px; font-weight: 900; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -282,7 +282,7 @@ onUnmounted(() => {
 .head-badge { display: flex; align-items: center; gap: 8px; flex: none; }
 .status {
   font-size: 11px; font-weight: 800; color: var(--deep);
-  background: rgba(0, 184, 148, 0.12); border-radius: 999px; padding: 4px 9px;
+  background: rgba(134,172,62,0.12); border-radius: 999px; padding: 4px 9px;
 }
 .amount { font-size: 15px; font-weight: 900; color: #e8730c; }
 
@@ -300,33 +300,33 @@ onUnmounted(() => {
 }
 .spinner {
   display: inline-block; width: 14px; height: 14px; vertical-align: -2px;
-  border: 2px solid rgba(0, 150, 136, 0.25); border-top-color: var(--teal);
+  border: 2px solid rgba(105,125,55,0.25); border-top-color: var(--teal);
   border-radius: 50%; animation: spin 0.7s linear infinite;
 }
 
 /* 聊天主体 */
 .chat-body {
   background: #fff; border: 1px solid var(--line); border-radius: 20px;
-  overflow: hidden; box-shadow: 0 14px 34px rgba(15, 61, 57, 0.09);
+  overflow: hidden; box-shadow: 0 14px 34px rgba(63,74,44,0.09);
   display: flex; flex-direction: column;
 }
 .chat-tip {
   padding: 10px 16px; font-size: 11px; color: var(--muted);
-  background: rgba(0, 184, 148, 0.06); border-bottom: 1px solid var(--line);
+  background: rgba(134,172,62,0.06); border-bottom: 1px solid var(--line);
 }
 .msg-list {
   height: min(52vh, 460px); overflow-y: auto;
   padding: 18px 16px 8px; display: flex; flex-direction: column; gap: 14px;
   background:
-    radial-gradient(500px 240px at 100% 0%, rgba(0, 206, 201, 0.06), transparent 70%),
-    #fbfefd;
+    radial-gradient(500px 240px at 100% 0%, rgba(166,200,95,0.06), transparent 70%),
+    #fbfdf4;
 }
 .msg-row { display: flex; align-items: flex-start; gap: 8px; }
 .msg-row.mine { flex-direction: row; justify-content: flex-end; }
 .msg-avatar {
   width: 34px; height: 34px; border-radius: 50%; flex: none;
   display: grid; place-items: center; font-size: 18px;
-  background: rgba(0, 184, 148, 0.14);
+  background: rgba(134,172,62,0.14);
   object-fit: cover;
 }
 .msg-avatar.me { background: rgba(255, 193, 7, 0.2); }
@@ -340,13 +340,13 @@ onUnmounted(() => {
   background: #fff; border: 1px solid var(--line);
   font-size: 14px; line-height: 1.65; color: var(--ink);
   word-break: break-word; white-space: pre-wrap;
-  box-shadow: 0 3px 8px rgba(15, 61, 57, 0.04);
+  box-shadow: 0 3px 8px rgba(63,74,44,0.04);
 }
 .msg-row.mine .bubble {
   border-radius: 14px 4px 14px 14px;
   background: linear-gradient(135deg, var(--teal), var(--cyan));
   border-color: transparent; color: #fff;
-  box-shadow: 0 6px 14px rgba(0, 150, 136, 0.28);
+  box-shadow: 0 6px 14px rgba(105,125,55,0.28);
 }
 
 /* 快捷话术 */
@@ -356,12 +356,12 @@ onUnmounted(() => {
   background: #fff;
 }
 .quick {
-  flex: none; border: 1px solid var(--line); background: rgba(0, 184, 148, 0.06);
+  flex: none; border: 1px solid var(--line); background: rgba(134,172,62,0.06);
   color: var(--deep); padding: 6px 11px; border-radius: 999px;
   font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit;
   transition: background 0.15s;
 }
-.quick:hover { background: rgba(0, 184, 148, 0.16); }
+.quick:hover { background: rgba(134,172,62,0.16); }
 
 /* 输入区 */
 .composer {
@@ -372,17 +372,17 @@ onUnmounted(() => {
 .input {
   flex: 1; resize: none; border: 1px solid var(--line); border-radius: 14px;
   padding: 10px 12px; font-size: 13px; line-height: 1.6; color: var(--ink);
-  font-family: inherit; background: #fbfefd; outline: none;
+  font-family: inherit; background: #fbfdf4; outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(0, 184, 148, 0.12); }
+.input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(134,172,62,0.12); }
 .composer-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
 .counter { font-size: 10px; color: var(--muted); }
 .send {
   border: none; cursor: pointer; padding: 9px 18px; border-radius: 12px;
   background: linear-gradient(135deg, var(--teal), var(--cyan)); color: #fff;
   font-size: 13px; font-weight: 800; font-family: inherit;
-  box-shadow: 0 6px 14px rgba(0, 150, 136, 0.32);
+  box-shadow: 0 6px 14px rgba(105,125,55,0.32);
 }
 .send:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
 

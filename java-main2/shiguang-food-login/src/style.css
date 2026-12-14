@@ -1,14 +1,22 @@
 :root {
-  --teal: #00b894;
-  --cyan: #00cec9;
-  --mint: #55efc4;
-  --aqua: #48e0c0;
-  --deep: #0a6b6b;
-  --ink: #0f3d3d;
-  --muted: #5a8a87;
-  --card: rgba(255, 255, 255, 0.88);
-  --line: #cdeee6;
-  --shadow: 0 18px 50px rgba(0, 150, 136, 0.28);
+  /* 米白主色 —— 页面大面积背景用 */
+  --cream: #faf8f0;
+  --cream-2: #f4f1e5;
+  --paper: #fffdf7;
+  /* 黄绿强调 —— 按钮/激活态等"突出"元素用（略深，保证白字清晰） */
+  --teal: #72983a;
+  --cyan: #8fb14a;
+  /* 浅黄绿层次 —— 浅色块/tag/横幅用 */
+  --mint: #d4e5a0;
+  --aqua: #c3d98f;
+  /* 文字：深橄榄绿，在米白底上清晰协调 */
+  --deep: #5a6b32;
+  --ink: #3d4a28;
+  --muted: #7a8565;
+  --tertiary: #98a27e;
+  --card: rgba(255, 253, 247, 0.9);
+  --line: #e3e9cb;
+  --shadow: 0 18px 50px rgba(105, 125, 55, 0.14);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -21,11 +29,11 @@ html, body, #app { min-height: 100vh; }
   min-height: 100vh;
 }
 
-/* 固定全屏背景 + 流动渐变 */
+/* 固定全屏背景 + 米白流动渐变（浅黄绿只做柔和氛围，不做主色） */
 .app-bg {
   font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
   color: var(--ink);
-  background: linear-gradient(150deg, #00b894 0%, #00cec9 45%, #48e0c0 100%);
+  background: linear-gradient(150deg, #fbfaf5 0%, #f5f4e8 45%, #eef1dc 100%);
   background-size: 300% 300%;
   animation: bgShift 16s ease infinite;
   position: fixed;
@@ -127,7 +135,7 @@ html, body, #app { min-height: 100vh; }
   width: 100%;
 }
 
-.brand-top { text-align: center; margin-bottom: 26px; color: #fff; }
+.brand-top { text-align: center; margin-bottom: 26px; color: var(--deep); }
 .brand-top .logo {
   font-size: 30px;
   font-weight: 900;
@@ -135,23 +143,21 @@ html, body, #app { min-height: 100vh; }
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  text-shadow: 0 4px 18px rgba(0, 80, 70, 0.35);
 }
 .brand-top .logo .mark {
   width: 48px;
   height: 48px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.25);
+  background: linear-gradient(135deg, var(--teal), var(--cyan));
   display: grid;
   place-items: center;
   font-size: 26px;
-  backdrop-filter: blur(4px);
+  box-shadow: 0 6px 16px rgba(134, 172, 62, 0.3);
 }
 .brand-top .tagline {
   margin-top: 12px;
   font-size: 14px;
-  opacity: 0.95;
-  text-shadow: 0 2px 10px rgba(0, 80, 70, 0.3);
+  color: var(--muted);
 }
 
 @media (max-width: 768px) {
@@ -176,19 +182,19 @@ img, video, svg, canvas { max-width: 100%; height: auto; }
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-::selection { background: rgba(0, 206, 201, 0.25); color: #063d39; }
+::selection { background: rgba(166,200,95,0.25); color: #45522a; }
 
 /* 自定义滚动条 */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 150, 136, 0.28);
+  background: rgba(105,125,55,0.28);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
-::-webkit-scrollbar-thumb:hover { background: rgba(0, 150, 136, 0.5); background-clip: content-box; }
-* { scrollbar-width: thin; scrollbar-color: rgba(0, 150, 136, 0.35) transparent; }
+::-webkit-scrollbar-thumb:hover { background: rgba(105,125,55,0.5); background-clip: content-box; }
+* { scrollbar-width: thin; scrollbar-color: rgba(105,125,55,0.35) transparent; }
 
 html { scroll-behavior: smooth; }
 
@@ -221,16 +227,16 @@ html { scroll-behavior: smooth; }
   gap: 16px;
   padding: 22px 24px;
   border-radius: 22px;
-  background: linear-gradient(135deg, rgba(0, 184, 148, 0.92), rgba(0, 206, 201, 0.92));
-  color: #fff;
+  background: linear-gradient(135deg, #bcd681, #d4e5a0);
+  color: var(--deep);
   box-shadow: var(--shadow);
 }
 .sh-banner-text { min-width: 0; flex: 1; }
 .sh-banner-text h1 {
   font-size: 24px; font-weight: 900; line-height: 1.25;
-  text-shadow: 0 3px 14px rgba(0, 80, 70, 0.3);
+  text-shadow: 0 1px 0 rgba(255,255,255,0.35);
 }
-.sh-banner-text p { margin-top: 8px; font-size: 13px; line-height: 1.6; opacity: 0.95; }
+.sh-banner-text p { margin-top: 8px; font-size: 13px; line-height: 1.6; opacity: 0.9; }
 .sh-banner-emoji {
   flex: none; font-size: 56px; line-height: 1;
   filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.2));
@@ -242,7 +248,7 @@ html { scroll-behavior: smooth; }
   backdrop-filter: blur(8px);
   border-radius: 22px;
   padding: 18px;
-  box-shadow: 0 10px 26px rgba(0, 150, 136, 0.16);
+  box-shadow: 0 10px 26px rgba(105,125,55,0.16);
   border: 1px solid rgba(255, 255, 255, 0.6);
 }
 .sh-block-head {
@@ -256,7 +262,7 @@ html { scroll-behavior: smooth; }
 .sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
 .sh-tile { background: #fff; border-radius: 16px; padding: 14px; border: 1px solid var(--line); }
 .sh-tile.is-click { cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
-.sh-tile.is-click:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(0, 150, 136, 0.22); }
+.sh-tile.is-click:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(105,125,55,0.22); }
 
 /* 筛选胶囊（美食页分类 / 订单页状态） */
 .sh-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
@@ -266,10 +272,10 @@ html { scroll-behavior: smooth; }
   font-size: 13px; font-weight: 700; font-family: inherit;
   cursor: pointer; white-space: nowrap; transition: all 0.15s;
 }
-.sh-chip:hover { background: rgba(0, 184, 148, 0.12); }
+.sh-chip:hover { background: rgba(134,172,62,0.12); }
 .sh-chip.active {
   background: linear-gradient(135deg, var(--teal), var(--cyan));
-  color: #fff; border-color: transparent; box-shadow: 0 6px 16px rgba(0, 150, 136, 0.4);
+  color: #fff; border-color: transparent; box-shadow: 0 6px 16px rgba(105,125,55,0.4);
 }
 
 /* 加载 / 空态 */
@@ -277,7 +283,7 @@ html { scroll-behavior: smooth; }
 .sh-state.is-empty { color: var(--deep); }
 .sh-spinner {
   display: inline-block; width: 16px; height: 16px;
-  border: 3px solid rgba(0, 150, 136, 0.25); border-top-color: var(--teal);
+  border: 3px solid rgba(105,125,55,0.25); border-top-color: var(--teal);
   border-radius: 50%; animation: shSpin 0.7s linear infinite;
   vertical-align: -3px; margin-right: 6px;
 }
@@ -285,15 +291,15 @@ html { scroll-behavior: smooth; }
 
 /* 页脚 / 轻提示 */
 .sh-foot {
-  text-align: center; font-size: 12px; color: rgba(255, 255, 255, 0.9);
-  text-shadow: 0 2px 8px rgba(0, 80, 70, 0.3); margin-top: 8px;
+  text-align: center; font-size: 12px; color: var(--muted);
+  margin-top: 8px;
 }
 .sh-toast {
   position: fixed; top: 28px; left: 50%;
   transform: translateX(-50%) translateY(-20px) scale(0.95);
-  background: linear-gradient(135deg, var(--teal), var(--cyan)); color: #fff;
+  background: linear-gradient(135deg, #7a9e39, #94b84f); color: #fff;
   padding: 14px 26px; border-radius: 14px; font-weight: 700;
-  box-shadow: 0 10px 30px rgba(0, 150, 136, 0.45);
+  box-shadow: 0 10px 30px rgba(105,125,55,0.45);
   opacity: 0; pointer-events: none; transition: opacity 0.3s, transform 0.3s; z-index: 999;
 }
 .sh-toast.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
@@ -319,7 +325,7 @@ html { scroll-behavior: smooth; }
 }
 /* 悬浮抬升工具类：给任意卡片/块加 hover 质感 */
 .lift { transition: transform 0.15s, box-shadow 0.15s; }
-.lift:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(0, 150, 136, 0.22); }
+.lift:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(105,125,55,0.22); }
 
 /* ===== 响应式增强：移动端安全区 + 固定栏避让 ===== */
 @supports (padding-bottom: env(safe-area-inset-bottom)) {

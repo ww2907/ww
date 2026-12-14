@@ -305,7 +305,7 @@ onMounted(() => {
 /* 文字块与首页横幅同结构（24px 标题 + 8px 间距 + 13px 副文案），保证横幅高度一致 */
 .usercard .uname {
   font-size: 24px; font-weight: 900; line-height: 1.25;
-  text-shadow: 0 3px 14px rgba(0,80,70,0.3);
+  text-shadow: 0 3px 14px rgba(70,80,35,0.3);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .usercard .usub { font-size: 13px; line-height: 1.6; opacity: 0.95; margin-top: 8px; }
@@ -326,13 +326,13 @@ onMounted(() => {
 .banner-figure img {
   width: 100%; height: 100%; display: block; border-radius: 22px;
   border: 3px solid rgba(255,255,255,0.85);
-  box-shadow: 0 8px 20px rgba(0,80,70,0.28); background: #fff;
+  box-shadow: 0 8px 20px rgba(70,80,35,0.28); background: #fff;
 }
 .figure-tag {
   position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);
   background: #fff; color: var(--deep); font-size: 10px; font-weight: 900;
   padding: 2px 8px; border-radius: 999px; white-space: nowrap;
-  box-shadow: 0 3px 8px rgba(0,80,70,0.2);
+  box-shadow: 0 3px 8px rgba(70,80,35,0.2);
 }
 
 /* 订单次数网格（列数自适应，卡片尺寸与首页店铺卡同源） */
@@ -346,10 +346,10 @@ onMounted(() => {
   padding: 14px 10px; text-align: center;
   transition: transform 0.15s, box-shadow 0.15s;
 }
-.count-card:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0, 150, 136, 0.16); }
+.count-card:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(105,125,55,0.16); }
 .count-card .cv { font-size: 24px; font-weight: 900; color: var(--deep); }
 .count-card .cl { font-size: 12px; color: var(--muted); margin-top: 4px; }
-.count-card.total { background: linear-gradient(135deg, rgba(0,184,148,0.12), rgba(0,206,201,0.12)); }
+.count-card.total { background: linear-gradient(135deg, rgba(134,172,62,0.12), rgba(166,200,95,0.12)); }
 .count-card.total .cv { color: #0a9b8a; }
 .count-card.done .cv { color: #0a9b8a; }
 .count-card.pending .cv { color: #e08e0b; }
@@ -358,7 +358,7 @@ onMounted(() => {
 
 /* 常点食物卡片内部排版（外框尺寸由全局 .sh-tile 统一提供） */
 .freq-item { display: flex; align-items: center; gap: 12px; transition: transform 0.15s, box-shadow 0.15s; }
-.freq-item:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0, 150, 136, 0.18); }
+.freq-item:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(105,125,55,0.18); }
 .rank {
   width: 30px; height: 30px; flex: none; border-radius: 9px;
   background: linear-gradient(135deg, var(--teal), var(--cyan)); color: #fff;
@@ -380,7 +380,7 @@ onMounted(() => {
   padding: 14px 12px; border-radius: 14px; font-family: inherit;
   transition: background 0.15s;
 }
-.manage-row:hover { background: rgba(0,184,148,0.08); }
+.manage-row:hover { background: rgba(134,172,62,0.08); }
 .manage-row + .manage-row { border-top: 1px solid var(--line); }
 .mr-ico { font-size: 18px; flex: none; }
 .mr-label { flex: 1; text-align: left; font-size: 15px; font-weight: 800; color: var(--ink); }
@@ -391,19 +391,19 @@ onMounted(() => {
 .order-cta {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(224,247,246,0.95));
-  border: 1px solid rgba(0,184,148,0.25);
+  border: 1px solid rgba(134,172,62,0.25);
   border-radius: 20px; padding: 18px 20px; cursor: pointer;
-  box-shadow: 0 10px 26px rgba(0,150,136,0.16);
+  box-shadow: 0 10px 26px rgba(105,125,55,0.16);
   transition: transform 0.15s, box-shadow 0.15s;
 }
-.order-cta:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0,150,136,0.24); }
+.order-cta:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(105,125,55,0.24); }
 .cta-text h3 { font-size: 16px; font-weight: 900; color: var(--deep); }
 .cta-text p { margin-top: 6px; font-size: 12px; color: var(--muted); line-height: 1.6; }
 .cta-arrow {
   flex: none; font-size: 13px; font-weight: 800; color: #fff;
   background: linear-gradient(135deg, var(--teal), var(--cyan));
   padding: 10px 16px; border-radius: 12px; white-space: nowrap;
-  box-shadow: 0 6px 14px rgba(0,150,136,0.35);
+  box-shadow: 0 6px 14px rgba(105,125,55,0.35);
 }
 
 @media (max-width: 520px) {

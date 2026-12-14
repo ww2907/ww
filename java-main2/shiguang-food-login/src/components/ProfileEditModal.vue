@@ -206,13 +206,13 @@ async function save() {
 <style scoped>
 .pe-mask {
   position: fixed; inset: 0; z-index: 1000;
-  background: rgba(6, 50, 46, 0.45); backdrop-filter: blur(3px);
+  background: rgba(50,58,32,0.45); backdrop-filter: blur(3px);
   display: flex; align-items: center; justify-content: center; padding: 16px;
 }
 .pe-modal {
   position: relative; width: 100%; max-width: 440px;
   background: #fff; border-radius: 22px; padding: 22px;
-  box-shadow: 0 18px 50px rgba(0, 80, 70, 0.32);
+  box-shadow: 0 18px 50px rgba(70,80,35,0.32);
 }
 .pe-close {
   position: absolute; top: 14px; right: 14px;
@@ -232,11 +232,11 @@ async function save() {
 .pe-avatar-right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .pe-avatar-options { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; }
 .pe-upload {
-  border: 1px dashed var(--teal); background: rgba(0, 184, 148, 0.06);
+  border: 1px dashed var(--teal); background: rgba(134,172,62,0.06);
   color: var(--deep); font-weight: 800; font-size: 12px; font-family: inherit;
   padding: 7px 10px; border-radius: 10px; cursor: pointer; transition: background 0.15s;
 }
-.pe-upload:hover:not(:disabled) { background: rgba(0, 184, 148, 0.16); }
+.pe-upload:hover:not(:disabled) { background: rgba(134,172,62,0.16); }
 .pe-upload:disabled { opacity: 0.6; cursor: default; }
 .pe-avatar-actions { display: flex; gap: 8px; }
 .pe-avatar-actions .pe-upload { flex: 1; }
@@ -250,8 +250,8 @@ async function save() {
   width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line);
   background: #fff; cursor: pointer; font-size: 18px; line-height: 1;
 }
-.pe-avatar-opt:hover { background: rgba(0,184,148,0.1); }
-.pe-avatar-opt.active { border-color: var(--teal); background: rgba(0,184,148,0.16); box-shadow: 0 0 0 2px rgba(0,184,148,0.25); }
+.pe-avatar-opt:hover { background: rgba(134,172,62,0.1); }
+.pe-avatar-opt.active { border-color: var(--teal); background: rgba(134,172,62,0.16); box-shadow: 0 0 0 2px rgba(134,172,62,0.25); }
 .pe-avatar-opt.text { font-size: 13px; font-weight: 800; color: var(--deep); }
 
 .pe-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
@@ -261,7 +261,7 @@ async function save() {
   font-size: 14px; color: var(--ink); font-family: inherit; outline: none;
   background: #fff; width: 100%;
 }
-.pe-input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(0,184,148,0.18); }
+.pe-input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(134,172,62,0.18); }
 .pe-textarea { resize: none; }
 
 .pe-actions { display: flex; gap: 12px; margin-top: 8px; }
@@ -271,7 +271,7 @@ async function save() {
 }
 .pe-btn.ghost { background: rgba(0,0,0,0.05); color: var(--muted); }
 .pe-btn.ghost:hover { background: rgba(0,0,0,0.1); }
-.pe-btn.solid { background: linear-gradient(135deg, var(--teal), var(--cyan)); color: #fff; box-shadow: 0 8px 18px rgba(0,150,136,0.4); }
+.pe-btn.solid { background: linear-gradient(135deg, var(--teal), var(--cyan)); color: #fff; box-shadow: 0 8px 18px rgba(105,125,55,0.4); }
 .pe-btn.solid:hover { transform: translateY(-1px); }
 .pe-btn.solid:disabled { cursor: not-allowed; opacity: 0.72; transform: none; }
 

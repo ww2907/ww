@@ -36,7 +36,7 @@ const emit = defineEmits(['select'])
   border: 1px solid rgba(255, 255, 255, 0.7);
   border-radius: 20px;
   padding: 8px;
-  box-shadow: 0 12px 30px rgba(0, 150, 136, 0.28);
+  box-shadow: 0 12px 30px rgba(105,125,55,0.28);
   z-index: 30;
 }
 .sh-tab {
@@ -56,11 +56,11 @@ const emit = defineEmits(['select'])
 }
 .tab-icon { font-size: 20px; }
 .tab-label { font-size: 11px; font-weight: 700; }
-.sh-tab:hover { background: rgba(0, 184, 148, 0.12); color: var(--deep); }
+.sh-tab:hover { background: rgba(134,172,62,0.12); color: var(--deep); }
 .sh-tab.active {
   background: linear-gradient(135deg, var(--teal), var(--cyan));
   color: #fff;
-  box-shadow: 0 6px 14px rgba(0, 150, 136, 0.4);
+  box-shadow: 0 6px 14px rgba(105,125,55,0.4);
 }
 
 @media (min-width: 861px) {

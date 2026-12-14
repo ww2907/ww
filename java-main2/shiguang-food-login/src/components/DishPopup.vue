@@ -196,7 +196,7 @@ function close() {
 .dp-mask {
   position: fixed;
   inset: 0;
-  background: rgba(6, 50, 46, 0.45);
+  background: rgba(50,58,32,0.45);
   backdrop-filter: blur(3px);
   display: flex;
   align-items: flex-end;
@@ -212,7 +212,7 @@ function close() {
   background: #fff;
   border-radius: 22px 22px 0 0;
   padding: 22px 20px calc(20px + env(safe-area-inset-bottom));
-  box-shadow: 0 -16px 40px rgba(0, 80, 70, 0.3);
+  box-shadow: 0 -16px 40px rgba(70,80,35,0.3);
 }
 @media (min-width: 560px) {
   .dp-mask { align-items: center; }
@@ -231,7 +231,7 @@ function close() {
 .dp-hero { display: flex; align-items: center; gap: 14px; }
 .dp-emoji {
   width: 132px; height: 108px; flex: none; border-radius: 18px;
-  object-fit: cover; background: #eef4f3;
+  object-fit: cover; background: #f5f4e9;
 }
 .dp-hero-text { min-width: 0; }
 .dp-name { font-size: 19px; font-weight: 900; color: var(--ink); }
@@ -254,11 +254,11 @@ function close() {
   padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
   cursor: pointer; font-family: inherit; transition: all 0.13s;
 }
-.dp-opt:hover { background: rgba(0, 184, 148, 0.08); }
+.dp-opt:hover { background: rgba(134,172,62,0.08); }
 .dp-opt.active {
   background: linear-gradient(135deg, var(--teal), var(--cyan));
   color: #fff; border-color: transparent;
-  box-shadow: 0 6px 14px rgba(0, 150, 136, 0.35);
+  box-shadow: 0 6px 14px rgba(105,125,55,0.35);
 }
 .dp-opt-price { font-size: 11px; opacity: 0.85; margin-left: 3px; }
 
@@ -275,7 +275,7 @@ function close() {
   background: #fff; color: var(--deep); font-size: 20px; font-weight: 800;
   cursor: pointer; line-height: 1;
 }
-.dp-step:hover { background: rgba(0, 184, 148, 0.12); }
+.dp-step:hover { background: rgba(134,172,62,0.12); }
 .dp-qnum { font-size: 16px; font-weight: 800; color: var(--deep); min-width: 20px; text-align: center; }
 
 .dp-btns { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -287,7 +287,7 @@ function close() {
   flex: 1; border: none; cursor: pointer; padding: 13px 0; border-radius: 14px;
   background: linear-gradient(135deg, var(--teal), var(--cyan)); color: #fff;
   font-weight: 800; font-size: 15px; font-family: inherit;
-  box-shadow: 0 8px 18px rgba(0, 150, 136, 0.45); transition: transform 0.15s;
+  box-shadow: 0 8px 18px rgba(105,125,55,0.45); transition: transform 0.15s;
 }
 .dp-add:hover { transform: translateY(-1px); }
 

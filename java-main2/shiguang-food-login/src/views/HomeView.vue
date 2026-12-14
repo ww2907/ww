@@ -277,18 +277,18 @@ onUnmounted(() => {
 .card-top { position: relative; }
 .card-emoji {
   width: 100%; height: 112px; border-radius: 13px;
-  display: block; object-fit: cover; background: #eef4f3;
+  display: block; object-fit: cover; background: #f5f4e9;
 }
 .card-top-right { position: absolute; top: 8px; right: 8px; display: flex; align-items: center; gap: 8px; }
 .open-badge { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
-.open-badge.open { background: rgba(0, 184, 148, 0.14); color: var(--deep); }
+.open-badge.open { background: rgba(134,172,62,0.14); color: var(--deep); }
 .open-badge.closed { background: rgba(120, 120, 120, 0.16); color: #888; }
 .card-rating { font-size: 13px; font-weight: 800; color: #f39c12; }
 .card-top-right .open-badge, .card-top-right .card-rating { background: rgba(255,255,255,0.94); border-radius: 999px; padding: 3px 9px; }
 .card-name { font-size: 15px; font-weight: 800; margin-top: 10px; color: var(--ink); }
 .card-desc { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.6; }
 .card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.tag { font-size: 11px; color: var(--deep); background: rgba(0,184,148,0.1); padding: 3px 9px; border-radius: 8px; }
+.tag { font-size: 11px; color: var(--deep); background: rgba(134,172,62,0.1); padding: 3px 9px; border-radius: 8px; }
 .card-meta { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
 .meta-item { font-weight: 700; }
 .meta-dot { opacity: 0.5; }
@@ -300,10 +300,10 @@ onUnmounted(() => {
   border: none; cursor: pointer; padding: 7px 16px; border-radius: 10px;
   background: linear-gradient(135deg, var(--teal), var(--cyan));
   color: #fff; font-weight: 800; font-size: 13px; font-family: inherit;
-  box-shadow: 0 6px 14px rgba(0, 150, 136, 0.35);
+  box-shadow: 0 6px 14px rgba(105,125,55,0.35);
   transition: transform 0.15s, box-shadow 0.15s;
 }
-.order-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 9px 18px rgba(0, 150, 136, 0.5); }
+.order-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 9px 18px rgba(105,125,55,0.5); }
 .order-btn:active:not(:disabled) { transform: translateY(0); }
 .order-btn:disabled { opacity: 0.65; cursor: default; }
 
@@ -311,19 +311,19 @@ onUnmounted(() => {
 .food-cta {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(224,247,246,0.95));
-  border: 1px solid rgba(0,184,148,0.25);
+  border: 1px solid rgba(134,172,62,0.25);
   border-radius: 20px; padding: 18px 20px; cursor: pointer;
-  box-shadow: 0 10px 26px rgba(0,150,136,0.16);
+  box-shadow: 0 10px 26px rgba(105,125,55,0.16);
   transition: transform 0.15s, box-shadow 0.15s;
 }
-.food-cta:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0,150,136,0.24); }
+.food-cta:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(105,125,55,0.24); }
 .cta-text h3 { font-size: 16px; font-weight: 900; color: var(--deep); }
 .cta-text p { margin-top: 6px; font-size: 12px; color: var(--muted); line-height: 1.6; }
 .cta-arrow {
   flex: none; font-size: 13px; font-weight: 800; color: #fff;
   background: linear-gradient(135deg, var(--teal), var(--cyan));
   padding: 10px 16px; border-radius: 12px; white-space: nowrap;
-  box-shadow: 0 6px 14px rgba(0,150,136,0.35);
+  box-shadow: 0 6px 14px rgba(105,125,55,0.35);
 }
 
 @media (max-width: 520px) {

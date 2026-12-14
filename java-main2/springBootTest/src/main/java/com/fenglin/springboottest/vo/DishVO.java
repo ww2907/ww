@@ -16,6 +16,10 @@ public class DishVO {
     private String name;
     private Double price;
     private String emoji;
+
+    /** 菜品图片地址（后台可编辑；为空时前端按菜名自动配图） */
+    private String image;
+
     private String desc;
 
     /** 规格列表（分量/辣度/加料等），可为空 */

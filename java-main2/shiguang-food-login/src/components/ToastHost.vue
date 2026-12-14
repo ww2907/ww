@@ -36,12 +36,12 @@ const icons = {
   font-size: 14px;
   color: #fff;
   background: linear-gradient(135deg, var(--teal), var(--cyan));
-  box-shadow: 0 10px 30px rgba(0, 150, 136, 0.45);
+  box-shadow: 0 10px 30px rgba(105,125,55,0.45);
   z-index: 9999;
 }
-.toast-host.t-success { background: linear-gradient(135deg, #00b894, #0a9b8a); }
+.toast-host.t-success { background: linear-gradient(135deg, #86ac3e, #0a9b8a); }
 .toast-host.t-error { background: linear-gradient(135deg, #ff7675, #d63031); }
-.toast-host.t-info { background: linear-gradient(135deg, #0984e3, #00cec9); }
+.toast-host.t-info { background: linear-gradient(135deg, #0984e3, #a6c85f); }
 .t-ico { font-size: 16px; flex: none; }
 .t-msg { line-height: 1.4; }
 

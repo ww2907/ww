@@ -177,7 +177,7 @@ onUnmounted(() => {
   border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: 16px;
   padding: 8px;
-  box-shadow: 0 8px 22px rgba(0, 150, 136, 0.14);
+  box-shadow: 0 8px 22px rgba(105,125,55,0.14);
 }
 .nav-wrap { position: relative; flex: 1; }
 .sh-nav-item {
@@ -198,12 +198,12 @@ onUnmounted(() => {
   transition: all 0.15s;
 }
 .sh-nav-item .nav-icon { font-size: 17px; }
-.sh-nav-item:hover { background: rgba(0, 184, 148, 0.12); color: var(--deep); }
+.sh-nav-item:hover { background: rgba(134,172,62,0.12); color: var(--deep); }
 .sh-nav-item.active,
 .sh-nav-item.cart-active {
   background: linear-gradient(135deg, var(--teal), var(--cyan));
   color: #fff;
-  box-shadow: 0 6px 16px rgba(0, 150, 136, 0.4);
+  box-shadow: 0 6px 16px rgba(105,125,55,0.4);
 }
 
 /* 购物车数量角标 */
@@ -237,9 +237,9 @@ onUnmounted(() => {
   flex-direction: column;
   overflow: hidden;
   background: #fff;
-  border: 1px solid rgba(0, 184, 148, 0.18);
+  border: 1px solid rgba(134,172,62,0.18);
   border-radius: 18px;
-  box-shadow: 0 18px 44px rgba(0, 80, 70, 0.26);
+  box-shadow: 0 18px 44px rgba(70,80,35,0.26);
   z-index: 120;
 }
 .ce-head {
@@ -262,7 +262,7 @@ onUnmounted(() => {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 12px 16px;
   border-top: 1px solid var(--line);
-  background: #f7fffc;
+  background: #f7f9ec;
   border-radius: 0 0 18px 18px;
 }
 .ce-foot-info { display: flex; flex-direction: column; gap: 2px; }
@@ -274,7 +274,7 @@ onUnmounted(() => {
   padding: 11px 20px; border-radius: 12px;
   background: linear-gradient(135deg, var(--teal), var(--cyan)); color: #fff;
   font-weight: 800; font-size: 14px;
-  box-shadow: 0 6px 14px rgba(0, 150, 136, 0.35);
+  box-shadow: 0 6px 14px rgba(105,125,55,0.35);
   transition: transform 0.15s;
 }
 .ce-foot-btn:hover { transform: translateY(-1px); }
@@ -290,7 +290,7 @@ onUnmounted(() => {
   margin-top: 12px; border: none; cursor: pointer; font-family: inherit;
   padding: 9px 18px; border-radius: 11px; font-size: 13px; font-weight: 800; color: #fff;
   background: linear-gradient(135deg, var(--teal), var(--cyan));
-  box-shadow: 0 6px 14px rgba(0, 150, 136, 0.35);
+  box-shadow: 0 6px 14px rgba(105,125,55,0.35);
 }
 
 .ce-list { list-style: none; }
@@ -298,11 +298,11 @@ onUnmounted(() => {
 .ce-group + .ce-group { border-top: 1px dashed var(--line); }
 .ce-g-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ce-g-name { font-size: 13px; font-weight: 800; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ce-g-count { flex: none; font-size: 11px; font-weight: 800; color: var(--deep); background: rgba(0, 184, 148, 0.14); padding: 2px 8px; border-radius: 999px; }
+.ce-g-count { flex: none; font-size: 11px; font-weight: 800; color: var(--deep); background: rgba(134,172,62,0.14); padding: 2px 8px; border-radius: 999px; }
 
 .ce-g-items { list-style: none; margin-top: 6px; }
 .ce-g-item { display: flex; align-items: center; gap: 8px; padding: 7px 0; }
-.ce-i-emoji { width: 36px; height: 30px; flex: none; border-radius: 9px; object-fit: cover; background: #eef4f3; }
+.ce-i-emoji { width: 36px; height: 30px; flex: none; border-radius: 9px; object-fit: cover; background: #f5f4e9; }
 .ce-i-main { flex: 1; min-width: 0; }
 .ce-i-name { font-size: 12px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ce-i-spec { font-size: 11px; color: var(--muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -314,7 +314,7 @@ onUnmounted(() => {
   border: 1px solid var(--line); background: #fff; color: var(--deep);
   font-size: 14px; font-weight: 800; line-height: 1;
 }
-.ce-i-step button:hover { background: rgba(0, 184, 148, 0.12); }
+.ce-i-step button:hover { background: rgba(134,172,62,0.12); }
 
 .ce-g-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0 4px; flex-wrap: wrap; }
 .ce-g-total { font-size: 12px; color: var(--muted); }
@@ -325,12 +325,12 @@ onUnmounted(() => {
   font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
   padding: 6px 11px; border-radius: 9px; transition: color 0.15s, border-color 0.15s;
 }
-.ce-ghost:hover { color: var(--deep); border-color: rgba(0, 184, 148, 0.5); }
+.ce-ghost:hover { color: var(--deep); border-color: rgba(134,172,62,0.5); }
 .ce-primary {
   border: none; cursor: pointer; font-family: inherit;
   padding: 7px 14px; border-radius: 9px; font-size: 12px; font-weight: 800; color: #fff;
   background: linear-gradient(135deg, var(--teal), var(--cyan));
-  box-shadow: 0 5px 12px rgba(0, 150, 136, 0.35);
+  box-shadow: 0 5px 12px rgba(105,125,55,0.35);
 }
 .ce-primary:hover { transform: translateY(-1px); }
 

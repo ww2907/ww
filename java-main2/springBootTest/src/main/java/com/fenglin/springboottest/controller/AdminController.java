@@ -104,10 +104,31 @@ public class AdminController {
     }
 
     // ---------- 5.1 店铺起送价管理（写 restaurant.min_order / delivery_fee）----------
-    /** 店铺列表（含起送价 / 配送费 / 营业状态）：GET /api/admin/restaurant */
+    /**
+     * 店铺列表（含店名 / 门头图 / 分类 / 简介 / 起送价 / 营业状态）：GET /api/admin/restaurant
+     * 后台「店铺管理」的列表数据源，字段与前台 restaurant 表一一对应。
+     */
     @GetMapping("/restaurant")
     public Result<?> listRestaurantDeliveryRules() {
         return Result.success(adminService.listRestaurantDeliveryRules());
+    }
+
+    /** 新增店铺：POST /api/admin/restaurant  body: { name, image?, cat?, desc?, minOrder?, ... } */
+    @PostMapping("/restaurant")
+    public Result<?> addRestaurant(@RequestBody Map<String, Object> body) {
+        return Result.success(adminService.saveRestaurant(body));
+    }
+
+    /** 编辑店铺（店名 / 图片 / 简介 / 分类 / 起送价 / 营业状态等）：PUT /api/admin/restaurant */
+    @PutMapping("/restaurant")
+    public Result<?> updRestaurant(@RequestBody Map<String, Object> body) {
+        return Result.success(adminService.saveRestaurant(body));
+    }
+
+    /** 删除店铺（连带删除店内菜品）：DELETE /api/admin/restaurant/{id} */
+    @DeleteMapping("/restaurant/{id}")
+    public Result<?> delRestaurant(@PathVariable Long id) {
+        return Result.success(adminService.removeRestaurant(id));
     }
 
     /**

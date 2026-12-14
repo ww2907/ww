@@ -374,6 +374,7 @@ public class RestaurantServiceImpl extends ServiceImpl<RestaurantMapper, Restaur
             dv.setName(d.getName());
             dv.setPrice(d.getPrice() == null ? null : d.getPrice().doubleValue());
             dv.setEmoji(d.getEmoji());
+            dv.setImage(d.getImage());
             dv.setDesc(d.getDescription());
             dv.setSpecs(parseSpecs(d.getSpecs()));
             return dv;
@@ -699,6 +700,7 @@ public class RestaurantServiceImpl extends ServiceImpl<RestaurantMapper, Restaur
         vo.setId(r.getId());
         vo.setName(r.getName());
         vo.setEmoji(r.getEmoji());
+        vo.setImage(r.getImage());
         vo.setRating(r.getRating() == null ? null : r.getRating().doubleValue());
         vo.setDesc(r.getDescription());
         vo.setCat(r.getCat());
@@ -715,6 +717,7 @@ public class RestaurantServiceImpl extends ServiceImpl<RestaurantMapper, Restaur
         vo.setId(r.getId());
         vo.setName(r.getName());
         vo.setEmoji(r.getEmoji());
+        vo.setImage(r.getImage());
         vo.setRating(r.getRating() == null ? null : r.getRating().doubleValue());
         vo.setDesc(r.getDescription());
         vo.setCat(r.getCat());

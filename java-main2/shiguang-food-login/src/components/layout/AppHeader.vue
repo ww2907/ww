@@ -64,7 +64,7 @@ const avatarLabel = computed(() => avatarText(profile.avatar, props.account))
 .avatar {
   width: 38px; height: 38px; border-radius: 50%; flex: none; overflow: hidden;
   background: linear-gradient(135deg, var(--mint), var(--cyan));
-  color: #fff; font-weight: 800; display: grid; place-items: center;
+  color: var(--deep); font-weight: 800; display: grid; place-items: center;
 }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .uname {
@@ -73,23 +73,23 @@ const avatarLabel = computed(() => avatarText(profile.avatar, props.account))
 }
 .logout {
   border: none; cursor: pointer; padding: 7px 14px; border-radius: 10px;
-  background: rgba(0, 184, 148, 0.12); color: var(--deep);
+  background: rgba(134,172,62,0.12); color: var(--deep);
   font-weight: 700; font-size: 13px; font-family: inherit;
   transition: background 0.15s;
 }
-.logout:hover { background: rgba(0, 184, 148, 0.25); }
+.logout:hover { background: rgba(134,172,62,0.25); }
 .admin-entry {
   display: inline-flex; align-items: center; gap: 6px;
-  border: 1.5px solid rgba(0, 150, 136, 0.45);
-  background: rgba(0, 184, 148, 0.1);
+  border: 1.5px solid rgba(105,125,55,0.45);
+  background: rgba(134,172,62,0.1);
   color: var(--deep); font-weight: 800; font-size: 13px; font-family: inherit;
   padding: 7px 14px; border-radius: 11px; cursor: pointer; white-space: nowrap;
   transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
 }
 .admin-entry:hover {
-  background: rgba(0, 184, 148, 0.22);
+  background: rgba(134,172,62,0.22);
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(0, 150, 136, 0.28);
+  box-shadow: 0 6px 16px rgba(105,125,55,0.28);
 }
 .admin-entry:active { transform: translateY(0); }
 

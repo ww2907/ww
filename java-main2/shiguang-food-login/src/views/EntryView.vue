@@ -77,7 +77,7 @@ function goRegister() {
   display: grid;
   place-items: center;
   font-size: 44px;
-  box-shadow: 0 12px 28px rgba(0, 150, 136, 0.45);
+  box-shadow: 0 12px 28px rgba(105,125,55,0.45);
   animation: floaty 3.6s ease-in-out infinite;
 }
 @keyframes floaty {
@@ -118,7 +118,7 @@ function goRegister() {
   gap: 14px;
   padding: 12px 14px;
   border-radius: 16px;
-  background: rgba(0, 184, 148, 0.07);
+  background: rgba(134,172,62,0.07);
   border: 1px solid var(--line);
   text-align: left;
 }
@@ -155,7 +155,7 @@ function goRegister() {
   font-weight: 800;
   letter-spacing: 4px;
   cursor: pointer;
-  box-shadow: 0 12px 28px rgba(0, 150, 136, 0.45);
+  box-shadow: 0 12px 28px rgba(105,125,55,0.45);
   transition: transform 0.15s, box-shadow 0.15s;
   display: flex;
   align-items: center;
@@ -168,7 +168,7 @@ function goRegister() {
 }
 .enter-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 16px 34px rgba(0, 150, 136, 0.6);
+  box-shadow: 0 16px 34px rgba(105,125,55,0.6);
 }
 .enter-btn:hover .arrow { transform: translateX(6px); }
 .enter-btn:active { transform: translateY(0); }
