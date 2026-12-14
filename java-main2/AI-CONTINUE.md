@@ -92,6 +92,8 @@ mysql -uroot -p123456 --default-character-set=utf8mb4 shiguang_food < java-main2
 | `profile.js` | GET/PUT `/api/users/profile`、CRUD `/api/users/addresses`、POST `/api/users/addresses/{id}/default` | UserProfileController |
 | `admin.js` | `/api/admin/{login,nav,search,recommend,category,dish,stats,user,order}` + `/api/admin/dish/{id}/price`、`/api/admin/dish/price/batch`、`/api/admin/order/{id}/status` | AdminController |
 | `admin.js` | GET `/api/admin/restaurant`、PUT `/api/admin/restaurant/{id}/delivery` `{minOrder,deliveryFee,eta?,openStatus?,operator?}`、GET `/api/admin/restaurant/min-order-logs?limit=20` | 同文件（2026-11-23 新增，起送价管理） |
+| `admin.js` | **2026-12-14 新增**：POST `/api/admin/restaurant`、PUT `/api/admin/restaurant`（店铺新增/编辑：name 必填，image/desc/cat/rating/minOrder/openStatus 等缺省保持原值）、DELETE `/api/admin/restaurant/{id}`（**连带删除店内菜品**） | AdminController → `AdminService.saveRestaurant / removeRestaurant` |
+| `admin.js` | **2026-12-14 新增**：POST `/api/admin/upload`（multipart `file` + `kind=dish\|shop`）→ `{url:"/api/uploads/xxx.webp"}`；图片静态访问 GET `/api/uploads/**`（**AuthInterceptor 单独放行 GET**，因为 `<img>` 带不上令牌） | AdminUploadController + WebConfig `addResourceHandlers` |
 | `admin.js` | GET `/api/admin/user/{id}/address`、DELETE `/api/admin/user/{id}/address/{addressId}` | 同文件 |
 | `admin.js` | GET `/api/admin/chat/conversations`、GET/POST `/api/admin/chat/conversations/{id}/messages` | AdminChatController（客服消息） |
 | `auth.js` | POST `/api/auth/logout`（Bearer token，服务端令牌立即失效）、GET `/api/auth/config`（后台登录是否需要验证码） | AuthController（2026-12-04 新增） |
@@ -219,6 +221,11 @@ CH="/c/Program Files (x86)/Google/Chrome/Application/chrome.exe"
 ## 6. 数据库变更（已应用到本地库）
 
 ```sql
+-- 2026-12-14 后台店铺/菜品支持图片（可空新增列，历史数据为空时前端仍按名字自动配图）
+-- 迁移脚本：springBootTest/sql/2026-12-14_add_image_and_restaurant_crud.sql
+ALTER TABLE `dish`       ADD `image` varchar(255) DEFAULT '' COMMENT '菜品图片地址（同源）' AFTER `emoji`;
+ALTER TABLE `restaurant` ADD `image` varchar(255) DEFAULT '' COMMENT '店铺门头图地址（同源）' AFTER `emoji`;
+
 ALTER TABLE `user` ADD `avatar` varchar(16) DEFAULT '' AFTER `nickname`,
                    ADD `gender` varchar(8)  DEFAULT '' AFTER `avatar`,
                    ADD `phone`  varchar(20) DEFAULT '' AFTER `gender`,
@@ -536,6 +543,9 @@ chat_message      : id, conversation_id, sender_type('user'/'merchant'), sender_
 | 注册一直失败 | 90% 是库没建：跑 `shiguang_food.sql`。注意 user 表账号字段叫 **`account`** 不是 username |
 | 前端页面有数据但后端日志无请求 | `.env` 缺失或 `VITE_USE_MOCK` 非 `false` → 走 MOCK 在浏览器内存里空转，登录必"账号或密码错误"。判据：访问 `/src/api/auth.js` 看内联 `import.meta.env.VITE_USE_MOCK` 是否 `"false"`；改完**必须重启 Vite** |
 | 改了后端源码但新路由 404/500（如 `category-tree` 被当 id） | `target/classes` 是旧的，必须重新 `compile` + 重启后端，别怀疑数据库 |
+| 后台登录 403 `Invalid CORS request` | 后端 `app.cors.allowed-origins` 只放行 5173。**dev server 必须跑在 5173**（`npm run dev` 默认就是），另开 5180 等端口会被 CORS 拒掉，看起来像"密码错" |
+| 上传图片 404 / 重启后图片丢失 | 图片落盘在 `app.upload.dir`（默认后端运行目录下 `uploads/`，`start-all.bat` 启动即 `java-main2/uploads`）。换启动目录会让老图 404，但地址仍指向 `/api/uploads/xxx`，把文件搬过去即可 |
+| `/api/uploads/**` 401 | 该路径必须在 `AuthInterceptor.isPublic` 放行 **GET**（`<img src>` 带不上 Bearer）；上传本身 `POST /api/admin/upload` 仍要管理员令牌 |
 | 后台用户列表只有 4 行假数据 | 跑的是旧代码/旧 jar。`admin_user` 表已于 2026-11-16 删除，用户列表固定读 `user` 表；仍有 4 行说明后端没重启 |
 | 页面白屏、只剩背景 emoji、`#app` 为空 | 某模块**求值阶段**就抛错（不是接口问题），见下方「白屏排查」 |
 | 接口测试全部 `10061 目标计算机积极拒绝` | 后端进程已被沙箱回收，用 `restart_backend.py` 且在**同一条命令**内跑测试 |
